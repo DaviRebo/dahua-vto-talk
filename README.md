@@ -299,7 +299,7 @@ Okienko pojawia się, gdy aplikacja HA jest otwarta na ekranie.
 | L16 little-endian | nie | Tylko jeśli domofon uparcie zostaje na L16. |
 | Zestawiaj też ścieżkę mikrofonu domofonu | nie | Gdyby jakiś firmware nie przyjmował samej ścieżki do mówienia. |
 
-## Jak to było testowane (bez Twojego domofonu)
+## Jak to było testowane w claude?
 
 - **Atrapa VTO2202F** odtwarzająca jego zachowanie z nocy: dokładnie to samo SDP,
   digest RTSP ważny tylko na jednym połączeniu, `Content-Base` zakończone
