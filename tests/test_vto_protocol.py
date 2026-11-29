@@ -377,3 +377,29 @@ async def test_bursty_network_plays_without_gaps(vto: FakeVto, jitter_ms: int) -
         return
     assert len(gaps) == 0, f"speaker would go silent {len(gaps)} times: {[round(g * 1000) for g in gaps]} ms"
     assert talker.underruns == 0
+
+
+def test_digest_sha256_rfc7616_vector(monkeypatch):
+    """Newer Dahua firmware (e.g. VTO2211G-WP-S2) can challenge with SHA-256."""
+    from custom_components.dahua_vto_talk.vto import digest
+
+    class _Nonce:
+        def hex(self):
+            return "f2/wE4q74E6zIJEtWaHKaf5wv/H5QzzpXusqGemxURZJ"
+
+    monkeypatch.setattr(digest.os, "urandom", lambda n: _Nonce())
+    auth = digest.DigestAuth.from_header(
+        "Mufasa",
+        "Circle of Life",
+        'Digest realm="http-auth@example.org", qop="auth, auth-int", algorithm=SHA-256, '
+        'nonce="7ypf/xlj9XXwfDPEoM4URrv/xwf94BcCAzFZH4GiTo0v", opaque="FQhe/qaU925kfnzjCev0ciny7QMkPqMAFRtzCUYo5tdS"',
+    )
+    header = auth.authorization("GET", "/dir/index.html")
+    assert 'response="753927fa0e85d155564e2e272a28d1802ca10daf4496794697cf8db5856cb6c1"' in header
+
+
+def test_pick_challenge_prefers_md5_digest():
+    from custom_components.dahua_vto_talk.vto.digest import pick_challenge
+
+    picked = pick_challenge(['Digest realm="x", algorithm=SHA-256, nonce="1"', 'Digest realm="x", algorithm=MD5, nonce="2"'])
+    assert "MD5" in picked

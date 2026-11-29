@@ -24,6 +24,14 @@ def _md5(text: str) -> str:
     return hashlib.md5(text.encode("utf-8")).hexdigest()  # noqa: S324 - protocol
 
 
+def _hasher(algorithm: str):
+    """MD5 (older firmware) or SHA-256 (RFC 7616, newer Dahua firmware)."""
+    alg = algorithm.upper().replace("-SESS", "")
+    if alg in ("SHA-256", "SHA256"):
+        return lambda text: hashlib.sha256(text.encode("utf-8")).hexdigest()
+    return _md5
+
+
 def parse_challenge(header: str) -> tuple[str, dict[str, str]]:
     """Return (scheme, params) from a WWW-Authenticate header value."""
     header = header.strip()
@@ -33,10 +41,17 @@ def parse_challenge(header: str) -> tuple[str, dict[str, str]]:
 
 
 def pick_challenge(values: list[str]) -> str | None:
-    """Prefer a Digest challenge when a server sends several headers."""
-    for value in values:
-        if value.lower().startswith("digest"):
+    """Prefer a Digest challenge when a server sends several headers.
+
+    Newer Dahua firmware can offer both SHA-256 and MD5 Digest; MD5 is
+    preferred because every Dahua device verifies it, then SHA-256.
+    """
+    digests = [v for v in values if v.lower().startswith("digest")]
+    for value in digests:
+        if parse_challenge(value)[1].get("algorithm", "MD5").upper().startswith("MD5"):
             return value
+    if digests:
+        return digests[0]
     return values[0] if values else None
 
 
@@ -66,11 +81,13 @@ class DigestAuth:
         realm = self.params.get("realm", "")
         nonce = self.params.get("nonce", "")
         algorithm = self.params.get("algorithm", "MD5")
-        ha1 = _md5(f"{self.username}:{realm}:{self.password}")
-        if algorithm.upper() == "MD5-SESS":
+        h = _hasher(algorithm)
+        ha1 = h(f"{self.username}:{realm}:{self.password}")
+        cnonce_sess = None
+        if algorithm.upper().endswith("-SESS"):
             cnonce_sess = os.urandom(8).hex()
-            ha1 = _md5(f"{ha1}:{nonce}:{cnonce_sess}")
-        ha2 = _md5(f"{method}:{uri}")
+            ha1 = h(f"{ha1}:{nonce}:{cnonce_sess}")
+        ha2 = h(f"{method}:{uri}")
 
         qop_raw = self.params.get("qop")
         parts = [
@@ -84,11 +101,11 @@ class DigestAuth:
             qop = "auth" if "auth" in qops else qops[0]
             self._nc += 1
             nc = f"{self._nc:08x}"
-            cnonce = os.urandom(8).hex()
-            response = _md5(f"{ha1}:{nonce}:{nc}:{cnonce}:{qop}:{ha2}")
+            cnonce = cnonce_sess or os.urandom(8).hex()
+            response = h(f"{ha1}:{nonce}:{nc}:{cnonce}:{qop}:{ha2}")
             parts += [f'response="{response}"', f"qop={qop}", f"nc={nc}", f'cnonce="{cnonce}"']
         else:
-            response = _md5(f"{ha1}:{nonce}:{ha2}")
+            response = h(f"{ha1}:{nonce}:{ha2}")
             parts.append(f'response="{response}"')
         if "opaque" in self.params:
             parts.append(f'opaque="{self.params["opaque"]}"')

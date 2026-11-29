@@ -1,5 +1,13 @@
 # Zmiany
 
+## 0.3.1
+- **Nowsze domofony (np. VTO2211G-WP-S2)**: logowanie Digest z SHA-256
+  (RFC 7616). Gdy domofon proponuje kilka metod, integracja wybiera MD5,
+  a jeśli go nie ma – SHA-256. Wcześniej takie domofony kończyły się
+  błędem „Domofon odrzucił login lub hasło” mimo poprawnych danych.
+- W logu HA widać teraz, który krok odrzucił logowanie (RTSP czy HTTP)
+  i jakie metody logowania zaproponował domofon (bez hasła).
+
 ## 0.3.0
 - **Dzwonek na tablecie**: 5 łagodnych melodii (Ding-dong, Dzwoneczki, Marimba,
   Krople, Harfa) + Wyłączony; wybór w HA („Melodia dzwonka”) i suwak

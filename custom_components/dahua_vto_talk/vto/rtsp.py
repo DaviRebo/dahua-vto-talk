@@ -289,6 +289,11 @@ class BackchannelSession:
                 if attempt == 0 and challenge and self.username:
                     self._auth = DigestAuth.from_header(self.username, self.password, challenge)
                     continue
+                _LOGGER.warning(
+                    "%s refused with 401 by %s; challenges offered: %s",
+                    method, self.host,
+                    response.headers.get("www-authenticate", []),
+                )
                 raise AuthError(f"{method} was refused with 401: wrong user name or password")
             if response.status != 200:
                 raise RtspError(f"{method} answered {response.status} {response.reason}".strip())

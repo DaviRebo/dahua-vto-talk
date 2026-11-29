@@ -74,7 +74,8 @@ async def validate(hass, data: dict[str, Any]) -> tuple[dict[str, str], dict[str
     )
     try:
         medias = await session.describe_only()
-    except AuthError:
+    except AuthError as err:
+        _LOGGER.warning("RTSP login to %s refused: %s", data[CONF_HOST], err)
         errors["base"] = "invalid_auth"
         return errors, info
     except (RtspError, OSError, TimeoutError) as err:
@@ -97,7 +98,8 @@ async def validate(hass, data: dict[str, Any]) -> tuple[dict[str, str], dict[str
     try:
         info["serial"] = await http.get_serial()
         info["model"] = await http.get_device_type()
-    except DahuaAuthError:
+    except DahuaAuthError as err:
+        _LOGGER.warning("HTTP login to %s refused (RTSP login worked): %s", data[CONF_HOST], err)
         errors["base"] = "invalid_auth"
     except DahuaHttpError as err:
         # Talking works without HTTP; only codec keeping needs it.
