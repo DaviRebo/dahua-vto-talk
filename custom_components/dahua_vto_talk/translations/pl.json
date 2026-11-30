@@ -28,7 +28,8 @@
     "error": {
       "cannot_connect": "Brak połączenia RTSP z domofonem.",
       "invalid_auth": "Domofon odrzucił login lub hasło.",
-      "no_backchannel": "Domofon nie wystawił ścieżki do mówienia (ONVIF backchannel)."
+      "no_backchannel": "Domofon nie wystawił ścieżki do mówienia (ONVIF backchannel).",
+      "onvif_auth": "Domofon przyjmuje ten login do obrazu, ale kanał rozmowy (ONVIF) ma osobną listę użytkowników. Na stronie domofonu dodaj użytkownika ONVIF z dokładnie tym samym loginem i hasłem (albo załóż nowego, np. \"ha\", zarówno jako zwykłego użytkownika, jak i użytkownika ONVIF) i wpisz go tutaj."
     },
     "abort": {
       "already_configured": "Już skonfigurowane",

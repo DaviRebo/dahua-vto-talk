@@ -490,3 +490,16 @@ async def test_old_cards_no_longer_get_the_ring(hass: HomeAssistant, vto: FakeVt
     await client.send_json({"id": 1, "type": f"{DOMAIN}/subscribe_call"})
     res = await client.receive_json()
     assert not res["success"] and res["error"]["code"] == "unknown_command"
+
+
+
+def test_card_version_matches_manifest():
+    """The card reports its version in diagnostics; keep it in step with the integration."""
+    import json
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "custom_components" / "dahua_vto_talk"
+    manifest = json.loads((root / "manifest.json").read_text())["version"]
+    card = (root / "frontend" / "dahua-vto-talk-card.js").read_text()
+    assert re.search(r'const CARD_VERSION = "([^"]+)"', card).group(1) == manifest

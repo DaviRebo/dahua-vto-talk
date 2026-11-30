@@ -77,6 +77,24 @@ async def validate(hass, data: dict[str, Any]) -> tuple[dict[str, str], dict[str
     except AuthError as err:
         _LOGGER.warning("RTSP login to %s refused: %s", data[CONF_HOST], err)
         errors["base"] = "invalid_auth"
+        # The talk URL ends with proto=Onvif; on some firmware that URL checks
+        # the separate ONVIF user list. If the plain URL accepts the same login,
+        # tell the user to add a matching ONVIF user instead of "wrong password".
+        plain = BackchannelSession(
+            data[CONF_HOST], data[CONF_RTSP_PORT], data[CONF_USERNAME], data[CONF_PASSWORD],
+            url=f"rtsp://{data[CONF_HOST]}:{data[CONF_RTSP_PORT]}/cam/realmonitor?channel={data[CONF_CHANNEL]}&subtype=0",
+        )
+        try:
+            await plain.describe_only()
+        except (RtspError, OSError, TimeoutError):
+            pass
+        else:
+            _LOGGER.warning(
+                "%s accepts this login on the plain RTSP URL but not on proto=Onvif: "
+                "add an ONVIF user with the same name and password on the door station",
+                data[CONF_HOST],
+            )
+            errors["base"] = "onvif_auth"
         return errors, info
     except (RtspError, OSError, TimeoutError) as err:
         _LOGGER.debug("RTSP check failed: %s", err)

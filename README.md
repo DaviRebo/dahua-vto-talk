@@ -10,6 +10,11 @@ bez serwera SIP i bez Asteriska.
 Zrobiona pod **Dahua VTO2202F-P** (firmware 4.511), ale powinna działać z każdym
 VTO, który ma kanał zwrotny ONVIF (VTO2202F-P-S2/S3, VTO2211G, VTO2311R…).
 
+Potwierdzone przez użytkowników: **VTO2111D-P-S2** (fw 4.511) – obraz, dźwięk
+i mówienie. Jeśli na Twoim domofonie przy `proto=Onvif` wyskakuje „zły login”,
+dodaj na domofonie użytkownika ONVIF z tym samym loginem i hasłem (patrz 0.3.2
+w CHANGELOG).
+
 ## Co rozwiązuje (dlaczego wcześniej nie działało)
 
 1. **Kodek.** Twój VTO wysyła i przyjmuje dźwięk jako `L16/16000` (PCM). W tym
@@ -87,7 +92,7 @@ Dashboard → Edytuj → Dodaj kartę → Ręcznie:
 ```yaml
 type: custom:dahua-vto-talk-card
 camera_entity: camera.domofon_main          # kamera z integracji Dahua
-open_door_entity: button.domofon_open_door  # przycisk "Open Door" z integracji Dahua
+open_door_entity: button.domofon_open_door  # przycisk "Open Door" z integracji Dahua (może być też script, lock albo switch)
 mode: toggle            # toggle = klik start/stop, hold = trzymaj, żeby mówić
 mute_while_talking: false
 ```
@@ -208,6 +213,9 @@ Uwaga: zakończy to też dzwonienie w DMSS na telefonach.
 ## iPad: aplikacja HA czy Safari?
 
 Mikrofon w przeglądarce wymaga **HTTPS** (np. `https://twoj-ha.example.com` albo Nabu Casa).
+Dotyczy to też aplikacji HA w sieci domowej: jeśli aplikacja łączy się po
+`http://192.168.x.x:8123`, karta pokaże błąd mikrofonu. Ustaw w aplikacji adres
+z certyfikatem (Ustawienia aplikacji → Serwery → adres wewnętrzny/zewnętrzny).
 
 - **Aplikacja Home Assistant**: najpierw spróbuj tu. Przy pierwszym „Mów” iOS
   powinien zapytać o mikrofon. Jeśli karta pokaże „Brak dostępu do mikrofonu”:

@@ -1,5 +1,13 @@
 # Zmiany
 
+## 0.3.2
+- **Osobni użytkownicy ONVIF**: kanał rozmowy łączy się adresem z
+  `proto=Onvif`, a niektóre domofony (np. VTO2202F z firmware 4.500)
+  sprawdzają wtedy osobną listę użytkowników ONVIF. Gdy zwykły adres RTSP
+  przyjmuje login, a ten z ONVIF nie, integracja pokazuje teraz jasny
+  komunikat: dodaj na domofonie użytkownika ONVIF z tym samym loginem i
+  hasłem. Wcześniej był tylko błąd „Domofon odrzucił login lub hasło”.
+
 ## 0.3.1
 - **Nowsze domofony (np. VTO2211G-WP-S2)**: logowanie Digest z SHA-256
   (RFC 7616). Gdy domofon proponuje kilka metod, integracja wybiera MD5,
