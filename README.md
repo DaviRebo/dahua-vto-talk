@@ -372,3 +372,10 @@ pytest tests                                   # testy integracji, w tym atrapa 
 GO2RTC_BIN=/ścieżka/go2rtc pytest tests        # + porównanie z prawdziwym go2rtc
 npm i jsdom && node tests/js/card.test.js      # karta: resampler, przyciski, kamera
 ```
+
+## Autorzy
+
+Integrację zrobił [RystV121](https://github.com/RystV121) razem z Claude (Anthropic):
+pomysł, testy na prawdziwym domofonie i kontakt z użytkownikami po stronie
+RystV121, kod i dokumentacja pisane wspólnie. Dzięki wszystkim, którzy testują
+swoje domofony i zgłaszają wyniki.
