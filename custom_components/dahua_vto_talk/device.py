@@ -720,8 +720,11 @@ def _friendly(err: Exception) -> str:
         return "Domofon odrzucił login/hasło (RTSP 401)."
     if isinstance(err, BackchannelBusyError):
         return (
-            "Kanał mówienia jest zajęty. Zamknij DMSS/podgląd z kanałem zwrotnym "
-            "(w integracji Dahua włącz 'Don't open the two-way audio channel when streaming')."
+            "Kanał mówienia jest zajęty przez inny podgląd. Najczęściej to podgląd "
+            "kamery w HA przez WebRTC (camera_entity) albo go2rtc bez #backchannel=0, "
+            "DMSS lub integracja Dahua. Użyj w karcie camera_card z WebRTC Camera i "
+            "strumieniem z #backchannel=0, a w integracji Dahua włącz 'Don't open the "
+            "two-way audio channel when streaming'."
         )
     if isinstance(err, NoBackchannelError):
         return "Domofon nie wystawił ścieżki do mówienia (brak a=sendonly w SDP)."

@@ -1,5 +1,13 @@
 # Zmiany
 
+## 0.3.3
+- **„DESCRIBE answered 404” przy mówieniu**: na VTO2111D-P-S2 domofon odpowiada
+  404, gdy kanał mówienia trzyma już ktoś inny. Najczęściej to podgląd w karcie
+  przez `camera_entity` – wbudowany WebRTC w HA (go2rtc) domyślnie zajmuje kanał
+  zwrotny. Karta pokazuje teraz zrozumiały komunikat „Kanał mówienia jest zajęty”
+  z podpowiedzią, a w logu widać każdą odmowę domofonu. Rozwiązanie: w karcie
+  `camera_card` z WebRTC Camera i strumieniem z `#backchannel=0`.
+
 ## 0.3.2
 - **Osobni użytkownicy ONVIF**: kanał rozmowy łączy się adresem z
   `proto=Onvif`, a niektóre domofony (np. VTO2202F z firmware 4.500)

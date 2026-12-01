@@ -19,7 +19,7 @@ inaczej? [Zgłoś go](https://github.com/RystV121/dahua-vto-talk/issues/new?temp
 | Model | Firmware | Status | Uwagi |
 |---|---|---|---|
 | VTO2202F-P | 4.511 | ✅ Działa | Model, na którym powstała integracja |
-| VTO2111D-P-S2 | 4.511 | ✅ Działa | Obraz najlepiej przez `camera_card` z WebRTC Camera i `#backchannel=0`; przy `camera_entity` był błąd 404, sprawdzamy |
+| VTO2111D-P-S2 | 4.511 | ✅ Działa | Obraz przez `camera_card` z WebRTC Camera i `#backchannel=0`. Podgląd przez `camera_entity` (WebRTC w HA) zajmuje kanał mówienia – wtedy błąd 404 |
 | VTO2202F | 4.500 (2021) | 🟡 Z obejściem | Kanał rozmowy sprawdza osobnych użytkowników ONVIF – dodaj na domofonie użytkownika ONVIF z tym samym loginem i hasłem |
 | VTO2211G-WP | ? | 🟡 Z obejściem | Błąd 503, gdy inne systemy (NVR, Synology, UniFi Protect) zajmują wszystkie strumienie RTSP – zostaw jeden wolny |
 | VTO2211G-WP-S2 | 4.511 | 🧪 Testujemy | Problem z logowaniem, szukamy przyczyny |

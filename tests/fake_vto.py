@@ -117,6 +117,8 @@ class FakeVto:
         self.talks: list[ReceivedTalk] = []
         self.set_config_calls = 0
         self.describe_count = 0
+        # VTO2111D-P-S2: a backchannel DESCRIBE while the talk track is held answers 404
+        self.busy_describe_status: str | None = None
         self.post_audio: list[tuple[str, bytes]] = []
         self._revert_task: asyncio.Task | None = None
         self.log: list[str] = []
@@ -240,6 +242,13 @@ class FakeVto:
 
                 if method == "OPTIONS":
                     reply("200 OK", {"Public": "OPTIONS, DESCRIBE, SETUP, PLAY, TEARDOWN"})
+                elif method == "DESCRIBE" and (
+                    self.busy_describe_status
+                    and self.talk_holder not in (None, conn_token)
+                    and "www.onvif.org/ver20/backchannel" in headers.get("require", "")
+                ):
+                    self.describe_count += 1
+                    reply(self.busy_describe_status)
                 elif method == "DESCRIBE":
                     self.describe_count += 1
                     backchannel = "www.onvif.org/ver20/backchannel" in headers.get("require", "")

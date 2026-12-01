@@ -224,11 +224,25 @@ class BackchannelSession:
         self._closed.clear()
 
     async def _describe(self) -> None:
-        response = await self._request(
-            "DESCRIBE",
-            self.url,
-            {"Accept": "application/sdp", "Require": BACKCHANNEL_REQUIRE},
-        )
+        try:
+            response = await self._request(
+                "DESCRIBE",
+                self.url,
+                {"Accept": "application/sdp", "Require": BACKCHANNEL_REQUIRE},
+            )
+        except AuthError:
+            raise
+        except RtspError as err:
+            # Seen on VTO2111D-P-S2: while another client (e.g. Home Assistant's
+            # built-in WebRTC / go2rtc preview, which asks for the backchannel by
+            # default) holds the talk track, the door station answers a DESCRIBE
+            # that requires the backchannel with 404 instead of 453/503.
+            if getattr(err, "status", None) in (404, 453, 503):
+                raise BackchannelBusyError(
+                    f"the door station refused the talk channel ({err}); is a camera preview, "
+                    "go2rtc or another app holding it?"
+                ) from err
+            raise
         base = response.header("content-base") or response.header("content-location")
         if base:
             self.base_url = base
@@ -296,7 +310,10 @@ class BackchannelSession:
                 )
                 raise AuthError(f"{method} was refused with 401: wrong user name or password")
             if response.status != 200:
-                raise RtspError(f"{method} answered {response.status} {response.reason}".strip())
+                _LOGGER.warning("%s to %s answered %s %s", method, self.host, response.status, response.reason)
+                err = RtspError(f"{method} answered {response.status} {response.reason}".strip())
+                err.status = response.status
+                raise err
             return response
         raise AuthError(f"{method}: unauthorized")
 

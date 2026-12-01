@@ -403,3 +403,20 @@ def test_pick_challenge_prefers_md5_digest():
 
     picked = pick_challenge(['Digest realm="x", algorithm=SHA-256, nonce="1"', 'Digest realm="x", algorithm=MD5, nonce="2"'])
     assert "MD5" in picked
+
+
+
+async def test_describe_404_while_talk_held_is_busy(vto: FakeVto) -> None:
+    """VTO2111D-P-S2 answers 404 (not 503) when e.g. HA's WebRTC preview holds the talk track."""
+    vto.set_codec("G.711A", 8000)
+    vto.busy_describe_status = "404 Not Found"
+    holder = BackchannelSession("127.0.0.1", vto.rtsp_port, "admin", "T3st@pass")
+    await holder.open()
+    second = BackchannelSession("127.0.0.1", vto.rtsp_port, "admin", "T3st@pass")
+    with pytest.raises(BackchannelBusyError):
+        await second.open()
+    await holder.close()
+    await asyncio.sleep(0.05)
+    third = BackchannelSession("127.0.0.1", vto.rtsp_port, "admin", "T3st@pass")
+    await third.open()
+    await third.close()
