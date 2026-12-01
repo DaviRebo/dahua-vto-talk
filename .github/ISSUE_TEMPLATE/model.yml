@@ -1,0 +1,40 @@
+name: Zgłoś model domofonu
+description: Napisz, czy integracja działa z Twoim domofonem – trafi do tabeli w README.
+title: "[Model] "
+labels: ["model"]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Model domofonu
+      placeholder: np. VTO2202F-P-S2
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Wersja oprogramowania
+      description: Strona www domofonu → Informacje o systemie → Wersja
+      placeholder: np. 4.511.0000000.1.R
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Jak działa?
+      options:
+        - Wszystko działa (obraz, dźwięk, mówienie)
+        - Działa po zmianie ustawień (opisz niżej)
+        - Nie działa
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Wersja integracji
+      placeholder: np. 0.3.2
+  - type: textarea
+    id: notes
+    attributes:
+      label: Uwagi i logi
+      description: Co trzeba było zmienić, jakie błędy wyskakiwały. Logi z Ustawienia → System → Logi (filtr dahua_vto_talk). Usuń z nich hasła i publiczne adresy.
