@@ -10,6 +10,8 @@ bez serwera SIP i bez Asteriska.
 Zrobiona pod **Dahua VTO2202F-P** (firmware 4.511), ale powinna działać z każdym
 VTO, który ma kanał zwrotny ONVIF (VTO2202F-P-S2/S3, VTO2211G, VTO2311R…).
 
+![Jak to wygląda: okienko „Ktoś dzwoni”, karta domofonu i ustawienia w ciemnym motywie Home Assistanta](docs/images/kolaz.png)
+
 ## Obsługiwane domofony
 
 Lista na podstawie zgłoszeń użytkowników. Twojego modelu nie ma albo działa
@@ -107,6 +109,9 @@ Przydatne sensory (diagnostyczne):
 
 ## Karta na dashboard
 
+<img src="docs/images/karta.png" width="420" alt="Karta domofonu w ciemnym motywie">
+
+
 Dashboard → Edytuj → Dodaj kartę → Ręcznie:
 
 ```yaml
@@ -177,6 +182,9 @@ actions:
 ```
 
 ### Automat dla kuriera (bez nikogo w domu)
+
+<img src="docs/images/karta-automat.png" width="420" alt="Karta z włączonym automatem dla kuriera"> <img src="docs/images/ustawienia.png" width="420" alt="Ustawienia domofonu na dashboardzie technicznym">
+
 
 Przełącznik **„Automat dla kuriera”** w urządzeniu domofonu: gdy jest włączony,
 każde zadzwonienie integracja sama obsługuje – po 2 sekundach mówi w głośniku
@@ -342,6 +350,9 @@ z certyfikatem (Ustawienia aplikacji → Serwery → adres wewnętrzny/zewnętrz
   wyłącz tarcze Brave dla adresu HA.
 
 ## Okienko „Ktoś dzwoni” (iPad na ścianie i każdy inny ekran)
+
+![Okienko „Ktoś dzwoni” wyskakujące nad dashboardem](docs/images/popup.png)
+
 
 Bez dodatkowych dodatków (browser_mod niepotrzebny). Gdy ktoś zadzwoni, na
 **wybranych urządzeniach** (np. iPad na ścianie) wyskakuje okienko z podglądem:

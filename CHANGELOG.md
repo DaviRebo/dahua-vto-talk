@@ -1,5 +1,11 @@
 # Zmiany
 
+## 0.3.8
+- **Przycisk „Automat” w okienku „Ktoś dzwoni”** pokazuje się już także w
+  okienku (wcześniej tylko w karcie na dashboardzie). Przy kilku domofonach
+  okienko bierze też język komunikatów z właściwego domofonu.
+- README: zrzuty ekranu i kolaż w ciemnym motywie.
+
 ## 0.3.7
 - **Przycisk „Automat” w karcie**: okrągły przycisk obok „Otwórz furtkę” włącza
   i wyłącza automat dla kuriera (zielony = włączony), także w okienku

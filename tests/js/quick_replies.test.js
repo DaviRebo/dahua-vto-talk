@@ -142,6 +142,17 @@ const src = fs.readFileSync(CARD, "utf8");
     card.hass = Object.assign({}, card.hass, { states: { "switch.domofon_automat_dla_kuriera": { state: "on" } } });
     assert(btn.classList.contains("on"));
     assert(card.shadowRoot.getElementById("courierlb").textContent.includes("wł."));
+    // the popup passes entry_id; hass.entities has no config entry id, only the device
+    card.setConfig({ popup: true, entry_id: "E1" });
+    card.hass = Object.assign({}, card.hass, {
+      entities: { "switch.domofon_automat_dla_kuriera": { platform: "dahua_vto_talk", translation_key: "courier_auto", device_id: "D1" } },
+      devices: { D1: { config_entries: ["E1"] } },
+    });
+    await tick();
+    assert(card.shadowRoot.getElementById("courier"), "toggle also in the popup");
+    card.hass = Object.assign({}, card.hass, { devices: { D1: { config_entries: ["OTHER"] } } });
+    card._build();
+    assert.strictEqual(card.shadowRoot.getElementById("courier"), null, "another door station's switch is not used");
     // courier_auto: false hides it
     card.setConfig({ courier_auto: false });
     card.hass = card.hass;

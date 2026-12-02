@@ -44,7 +44,7 @@
  * open, hang up. Other phones/tablets stay quiet.
  */
 
-const CARD_VERSION = "0.3.7";
+const CARD_VERSION = "0.3.8";
 
 // One id per open page: tells "answered here" from "answered on another screen".
 const CLIENT_ID = `c${Math.random().toString(36).slice(2, 10)}`;
@@ -1287,6 +1287,15 @@ class DahuaVtoTalkCard extends HTMLElement {
     }
   }
 
+  // hass.entities carries no config entry id: go through the device (several door stations)
+  _ofThisEntry(reg) {
+    const entry = this._config && this._config.entry_id;
+    if (!entry) return true;
+    if (reg.config_entry_id) return reg.config_entry_id === entry;
+    const dev = reg.device_id && this._hass.devices && this._hass.devices[reg.device_id];
+    return !dev || !Array.isArray(dev.config_entries) || dev.config_entries.includes(entry);
+  }
+
   // the integration's "courier autopilot" switch for this door station (null = hide the toggle)
   _courierEntity() {
     if (!this._config || this._config.courier_auto === false || !this._hass) return null;
@@ -1294,7 +1303,7 @@ class DahuaVtoTalkCard extends HTMLElement {
     return Object.keys(ents).find((e) => {
       const r = ents[e];
       return r && r.platform === "dahua_vto_talk" && r.translation_key === "courier_auto" && e.startsWith("switch.")
-        && (!this._config.entry_id || r.config_entry_id === this._config.entry_id);
+        && this._ofThisEntry(r);
     }) || null;
   }
 
@@ -1326,7 +1335,7 @@ class DahuaVtoTalkCard extends HTMLElement {
     const id = Object.keys(ents).find((e) => {
       const r = ents[e];
       return r && r.platform === "dahua_vto_talk" && r.translation_key === "reply_language" && e.startsWith("select.")
-        && (!this._config.entry_id || r.config_entry_id === this._config.entry_id);
+        && this._ofThisEntry(r);
     });
     const st = id && this._hass.states[id];
     if (st && st.state && !["unknown", "unavailable"].includes(st.state)) return st.state;
