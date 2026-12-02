@@ -1,488 +1,538 @@
 <img src="custom_components/dahua_vto_talk/brand/icon.png" width="96" align="right" alt="">
 
-# Dahua VTO Talk – rozmowa w dwie strony z domofonem Dahua w Home Assistant
+# Dahua VTO Talk – two-way audio with a Dahua door station in Home Assistant
 
-Integracja dodaje do Home Assistanta brakującą połowę domofonu: **Twój głos do
-furtki**. Obraz i dźwięk z furtki dalej bierzesz z kamery, którą już masz
-(integracja Dahua od rrollera). Ta integracja mówi do domofonu sama, bez go2rtc,
-bez serwera SIP i bez Asteriska.
+**English** · [Polski](README.pl.md)
 
-Zrobiona pod **Dahua VTO2202F-P** (firmware 4.511), ale powinna działać z każdym
-VTO, który ma kanał zwrotny ONVIF (VTO2202F-P-S2/S3, VTO2211G, VTO2311R…).
+This integration adds the missing half of a door station to Home Assistant:
+**your voice at the gate**. You keep getting the picture and the sound from the
+gate through the camera you already have (for example the Dahua integration by
+rroller). This integration talks to the door station on its own, without go2rtc,
+without a SIP server and without Asterisk.
 
-![Jak to wygląda: okienko „Ktoś dzwoni”, karta domofonu i ustawienia w ciemnym motywie Home Assistanta](docs/images/kolaz.png)
+On top of that you get a ready card, a "Someone is at the gate" popup for wall
+tablets, quick replies spoken at the gate, a courier autopilot, phone
+notifications with reply buttons, a ring history with pictures and a doorbell on
+your speakers.
 
-## Obsługiwane domofony
+It was built on a **Dahua VTO2202F-P** (firmware 4.511), but it should work with
+any VTO that has an ONVIF audio backchannel (VTO2202F-P-S2/S3, VTO2211G,
+VTO2311R…).
 
-Lista na podstawie zgłoszeń użytkowników. Twojego modelu nie ma albo działa
-inaczej? [Zgłoś go](https://github.com/RystV121/dahua-vto-talk/issues/new?template=model.yml)
-– każde zgłoszenie trafia do tabeli.
+![What it looks like: the "Someone is at the gate" popup, the door card, ring history, phone notification and settings in Home Assistant's dark theme](docs/images/en/collage.png)
 
-| Model | Firmware | Status | Uwagi |
+## Supported door stations
+
+Based on user reports. Your model is missing or behaves differently?
+[Report it](https://github.com/RystV121/dahua-vto-talk/issues/new?template=model.yml)
+– every report goes into the table.
+
+| Model | Firmware | Status | Notes |
 |---|---|---|---|
-| VTO2202F-P | 4.511 | ✅ Działa | Model, na którym powstała integracja |
-| VTO2111D-P-S2 | 4.511 | ✅ Działa | Obraz przez `camera_card` z WebRTC Camera i `#backchannel=0`. Podgląd przez `camera_entity` (WebRTC w HA) zajmuje kanał mówienia – wtedy błąd 404. TTS przez `play_media` działa |
-| VTO2202F | 4.500 (2021) | 🟡 Z obejściem | Kanał rozmowy sprawdza osobnych użytkowników ONVIF – dodaj na domofonie użytkownika ONVIF z tym samym loginem i hasłem |
-| VTO2211G-WP | ? | 🟡 Z obejściem | Błąd 503, gdy inne systemy (NVR, Synology, UniFi Protect) zajmują wszystkie strumienie RTSP – zostaw jeden wolny |
-| VTO2211G-WP-S2 | 4.511 / 4.800 | 🧪 Testujemy | Na 4.800 RTSP przyjmuje login, a API HTTP odrzuca – szukamy przyczyny |
-| VTO2202F-P-S2 / S3 | – | ❔ Nietestowany | Powinien działać (kanał zwrotny ONVIF) |
-| VTO2311R | – | ❔ Nietestowany | Powinien działać (kanał zwrotny ONVIF) |
-| Inne VTO z ONVIF | – | ❔ Nietestowany | Zostań beta testerem i daj znać |
+| VTO2202F-P | 4.511 | ✅ Works | The model the integration was built on |
+| VTO2111D-P-S2 | 4.511 | ✅ Works | Picture through `camera_card` with WebRTC Camera and `#backchannel=0`. A preview through `camera_entity` (WebRTC in HA) holds the talk channel – you then get error 404. TTS through `play_media` works |
+| VTO2202F | 4.500 (2021) | 🟡 With a workaround | The talk channel checks separate ONVIF users – add an ONVIF user with the same login and password on the door station |
+| VTO2211G-WP | ? | 🟡 With a workaround | Error 503 when other systems (NVR, Synology, UniFi Protect) take all RTSP streams – leave one free |
+| VTO2211G-WP-S2 | 4.511 / 4.800 | 🧪 Testing | On 4.800 RTSP accepts the login but the HTTP API refuses it – we are looking into it |
+| VTO2202F-P-S2 / S3 | – | ❔ Not tested | Should work (ONVIF backchannel) |
+| VTO2311R | – | ❔ Not tested | Should work (ONVIF backchannel) |
+| Other VTOs with ONVIF | – | ❔ Not tested | Become a beta tester and let us know |
 
-✅ działa bez kombinowania · 🟡 działa po zmianie ustawień · 🧪 w trakcie sprawdzania · ❔ nikt jeszcze nie zgłosił
+✅ works out of the box · 🟡 works after changing a setting · 🧪 being checked · ❔ nobody has reported it yet
 
-**Jak sprawdzić swój domofon przed instalacją:** otwórz w VLC
-`rtsp://LOGIN:HASLO@IP:554/cam/realmonitor?channel=1&subtype=0&unicast=true&proto=Onvif`.
-Jeśli obraz leci, integracja powinna się zalogować. Po dodaniu integracji
-naciśnij **Ton testowy** – trzy sekundy pikania przy furtce znaczą, że mówienie
-działa.
+**How to check your door station before installing:** open
+`rtsp://LOGIN:PASSWORD@IP:554/cam/realmonitor?channel=1&subtype=0&unicast=true&proto=Onvif`
+in VLC. If you see the picture, the integration should be able to log in. After
+adding the integration press **Test tone** – three seconds of beeping at the
+gate means talking works.
 
-## Co rozwiązuje (dlaczego wcześniej nie działało)
+## What it solves (why it did not work before)
 
-1. **Kodek.** Twój VTO wysyła i przyjmuje dźwięk jako `L16/16000` (PCM). W tym
-   formacie połączenie się zestawia, ale **głośnik przy furtce milczy**. Działa
-   tylko G.711A 8 kHz. Do tego VTO **sam wraca do PCM** po kilku minutach (było
-   to widać w nocy: zmiana na G.711A, a po 2 minutach znowu L16).
-   → Integracja ustawia G.711A tuż **przed każdą rozmową**, sprawdza, co domofon
-   faktycznie oferuje, i dodatkowo pilnuje kodeka w tle (strażnik co 30 s).
-2. **go2rtc nie umie mówić w L16.** Nawet gdy wszystko wygląda dobrze,
-   przeglądarka nie potrafi wysłać L16, a go2rtc go nie przekoduje.
-   → Integracja ma **własne połączenie RTSP** z domofonem i **sama koduje**
-   dźwięk w formacie, którego chce VTO.
-3. **Kanał mówienia może mieć tylko jeden klient naraz.** Jeśli podgląd kamery
-   w HA otwiera kanał zwrotny, nikt inny nie może mówić.
-   → Instrukcja niżej mówi, co wyłączyć. Integracja pokazuje czytelny błąd
-   „kanał mówienia zajęty”.
+1. **The codec.** The VTO sends and accepts audio as `L16/16000` (PCM). In that
+   format the call connects, but **the speaker at the gate stays silent**. Only
+   G.711A 8 kHz works. On top of that the VTO **goes back to PCM on its own**
+   after a few minutes.
+   → The integration sets G.711A right **before every talk**, checks what the
+   door station really offers, and keeps an eye on the codec in the background
+   (a watchdog every 30 s).
+2. **go2rtc cannot talk in L16.** Even when everything looks fine, the browser
+   cannot send L16 and go2rtc does not transcode it.
+   → The integration has its **own RTSP connection** to the door station and
+   **encodes the audio itself** in the format the VTO wants.
+3. **Only one client can hold the talk channel at a time.** If the camera
+   preview in HA opens the backchannel, nobody else can talk.
+   → The instructions below say what to turn off. The integration shows a clear
+   "talk channel busy" error.
 
-Jak to działa:
+How it works:
 
 ```
-iPad / telefon (karta)          Home Assistant                       VTO przy furtce
-mikrofon → AudioWorklet  ──►  websocket (binarnie, jak Assist) ──►  RTSP DESCRIBE/SETUP/PLAY
-48 kHz → 8 kHz PCM16           koder G.711A, równe tempo            trackID=5 (a=sendonly)
-                               pakiety jak go2rtc (1024 B)    ──►  głośnik
+iPad / phone (card)             Home Assistant                       VTO at the gate
+microphone → AudioWorklet  ──►  websocket (binary, like Assist) ──►  RTSP DESCRIBE/SETUP/PLAY
+48 kHz → 8 kHz PCM16            G.711A encoder, steady pace          trackID=5 (a=sendonly)
+                                packets like go2rtc (1024 B)    ──►  speaker
 ```
 
-## Instalacja
+## Installation
 
-**Przez HACS (zalecane, aktualizacje jednym kliknięciem):**
-1. HACS → ⋮ (prawy górny róg) → **Niestandardowe repozytoria**.
-2. Repozytorium: `https://github.com/RystV121/dahua-vto-talk`, typ: **Integration** → Dodaj.
-3. Znajdź „Dahua VTO Talk” → **Pobierz**.
-4. Uruchom ponownie Home Assistanta.
+**With HACS (recommended, one-click updates):**
+1. HACS → ⋮ (top right) → **Custom repositories**.
+2. Repository: `https://github.com/RystV121/dahua-vto-talk`, type: **Integration** → Add.
+3. Find "Dahua VTO Talk" → **Download**.
+4. Restart Home Assistant.
 
-**Ręcznie:** skopiuj folder `custom_components/dahua_vto_talk` do
-`/config/custom_components/` (Samba, Studio Code Server, SSH) i uruchom HA ponownie.
+**Manually:** copy the `custom_components/dahua_vto_talk` folder to
+`/config/custom_components/` (Samba, Studio Code Server, SSH) and restart HA.
 
-**Konfiguracja:**
+**Setup:**
 
-1. **Ustawienia → Urządzenia i usługi → Dodaj integrację → „Dahua VTO Talk”.**
-   - Adres: IP domofonu (np. `192.168.1.108`)
-   - Użytkownik i hasło: te same co do strony www domofonu (`admin` …)
-   - Port RTSP `554`, port HTTP `80`, kanał `1`
+1. **Settings → Devices & services → Add integration → "Dahua VTO Talk".**
+   - Address: the door station's IP (e.g. `192.168.1.108`)
+   - User and password: the same as for the door station's web page (`admin` …)
+   - RTSP port `554`, HTTP port `80`, channel `1`
 
-   Integracja od razu sprawdza, czy domofon wystawia kanał do mówienia. Jeśli nie,
-   powie to wprost.
-2. **W integracji Dahua (rroller)** → urządzenie Domofon → Konfiguruj: włącz
-   **„Don't open the two-way audio channel when streaming”**. Dzięki temu podgląd
-   kamery nie zajmuje kanału mówienia. (Wbudowany przycisk mówienia z Labs zniknie
-   i dobrze, bo zastępuje go ta integracja.)
-3. Na kamerze domofonu (integracja Dahua) **wyłącz „Preload stream”**: ciągle otwarty podgląd potrafi trzymać kanał domofonu.
+   The integration checks right away whether the door station offers a talk
+   channel. If it does not, it says so.
+2. **In the Dahua integration (rroller)** → the door station device → Configure:
+   turn on **"Don't open the two-way audio channel when streaming"**. Then the
+   camera preview does not hold the talk channel. (The built-in Labs talk button
+   disappears, which is fine – this integration replaces it.)
+3. On the door station's camera (Dahua integration) **turn off "Preload
+   stream"**: a preview that is always open can hold the door station's channel.
 
-## Pierwszy test (2 minuty, zrób to najpierw)
+## First test (2 minutes, do this first)
 
-Urządzenie „Domofon – rozmowa” ma przycisk **„Ton testowy”**. Naciśnij go i
-posłuchaj przy furtce (albo połóż tam telefon z dyktafonem):
+The "Door station – talk" device has a **"Test tone"** button. Press it and
+listen at the gate (or leave a phone recording there):
 
-| Co słychać przy furtce | Co to znaczy |
+| What you hear at the gate | What it means |
 |---|---|
-| 3 sekundy pikania | **Działa.** Przejdź do karty. |
-| Nic | Spróbuj **„Ton testowy (pakiety 20 ms)”**, potem **„Ton testowy (HTTP postAudio)”**. Napisz, który zadziałał. |
-| Szum / trzaski zamiast pikania | Domofon został na L16. Sprawdź sensor „Format ścieżki mówienia” (powinno być `PCMA/8000`) i naciśnij „Ustaw kodek G.711A teraz”. |
-| Błąd „kanał mówienia jest zajęty” | Zamknij DMSS i podgląd z kanałem zwrotnym (punkt 4 instalacji). |
+| 3 seconds of beeping | **It works.** Go on to the card. |
+| Nothing | Try **"Test tone (20 ms packets)"**, then **"Test tone (HTTP postAudio)"**. Tell us which one worked. |
+| Noise / crackling instead of beeping | The door station stayed on L16. Check the "Talk track format" sensor (should be `PCMA/8000`) and press "Set G.711A codec now". |
+| "Talk channel is busy" error | Close DMSS and any preview with the backchannel (step 2 and 3 of the setup). |
 
-Przydatne sensory (diagnostyczne):
-- **Rozmowa**: bezczynny / łączenie / mówisz / błąd (w atrybutach ostatni błąd, liczba pakietów, poziom mikrofonu),
-- **Kodek audio strumienia głównego**: powinno być `G.711A/8000`,
-- **Format ścieżki mówienia**: powinno być `PCMA/8000`,
-- **Powroty kodeka**: ile razy domofon sam wrócił do PCM (strażnik naprawia).
+Useful (diagnostic) sensors:
+- **Talk**: idle / connecting / talking / error (attributes: last error, packet count, microphone level),
+- **Main stream audio codec**: should be `G.711A/8000`,
+- **Talk track format**: should be `PCMA/8000`,
+- **Codec reverts**: how many times the door station went back to PCM on its own (the watchdog fixes it).
 
-## Karta na dashboard
+## Card for the dashboard
 
-<img src="docs/images/karta.png" width="420" alt="Karta domofonu w ciemnym motywie">
+<img src="docs/images/en/card.png" width="420" alt="The door card in the dark theme">
 
-
-Dashboard → Edytuj → Dodaj kartę → Ręcznie:
+Dashboard → Edit → Add card → Manual:
 
 ```yaml
 type: custom:dahua-vto-talk-card
-camera_entity: camera.domofon_main          # kamera z integracji Dahua
-open_door_entity: button.domofon_open_door  # przycisk "Open Door" z integracji Dahua (może być też script, lock albo switch)
-mode: toggle            # toggle = klik start/stop, hold = trzymaj, żeby mówić
+camera_entity: camera.door_main           # camera from the Dahua integration
+open_door_entity: button.door_open_door   # "Open Door" button from the Dahua integration (a script, lock or switch works too)
+mode: toggle            # toggle = click start/stop, hold = hold to talk
 mute_while_talking: false
 ```
 
-Nazwy encji sprawdź u siebie (Ustawienia → Urządzenia → Domofon). Karta ładuje
-się sama, nie trzeba dodawać jej w „Zasobach”.
+Check the entity names in your setup (Settings → Devices → door station). The
+card loads by itself, you do not need to add it under "Resources".
 
-Na karcie: obraz z furtki, okrągłe przyciski **Dźwięk** (domyślnie wyłączony, żeby
-domofon nie szumiał w tle), **Mów**, **Otwórz furtkę**, pasek poziomu mikrofonu i
-status (`Mówisz • PCMA/8000 • pakiety: …`). Gdy ktoś dzwoni, karta pokazuje
-„Ktoś dzwoni do furtki” i przyciski **Odbierz / Odrzuć** (patrz niżej).
+On the card: the picture from the gate, round buttons **Sound** (off by default
+so the door station does not hiss in the background), **Talk**, **Open gate**, a
+microphone level bar and a status line (`Talking • PCMA/8000 • packets: …`).
+When someone rings, the card shows "Someone is at the gate" and the
+**Answer / Decline** buttons (see below). The card follows the language of your
+Home Assistant profile (English and Polish).
 
-### Szybkie odpowiedzi: „Wpuść kuriera” i inne komunikaty przy furtce
+### Quick replies: "Let the courier in" and other messages at the gate
 
-Pod przyciskami karty mogą być gotowe komunikaty odtwarzane w głośniku domofonu
-przez TTS. Działają też w okienku „Ktoś dzwoni”, więc kurierowi odpowiadasz
-jednym kliknięciem, bez mówienia.
+Under the card's buttons you can have ready messages played on the door
+station's speaker through TTS. They work in the "Someone is at the gate" popup
+too, so you answer the courier with one tap, without talking.
 
 ```yaml
-quick_replies: true        # trzy gotowe przyciski po polsku
+quick_replies: true        # three ready buttons
 ```
 
-Gotowe przyciski to **Wpuść kuriera** (otwiera furtkę i mówi, żeby zostawić
-paczkę pod drzwiami – pokazuje się tylko z `open_door_entity`), **Zostaw pod
-drzwiami** i **Zaraz schodzę**. Karta sama bierze silnik TTS z HA (najpierw
-polski, np. `tts.google_translate_pl_pl`); inny wskażesz przez `tts_engine`.
+The ready buttons are **Let the courier in** (opens the gate and asks to leave
+the parcel at the door – shown only with `open_door_entity`), **Leave at the
+door** and **Coming down**. The card picks the TTS engine from HA by itself;
+set another one with `tts_engine`.
 
-Język komunikatów ustawiasz w integracji, nie w karcie: encja
-**„Język komunikatów przy furtce”** (`select`, polski / angielski / niemiecki /
-hiszpański) w urządzeniu domofonu. Możesz ją wrzucić na osobny, techniczny
-dashboard. Na start bierze język HA. Karta pyta silnik TTS, czy zna ten język;
-jeśli nie, furtka się nie otwiera, a karta mówi dlaczego. Pojedyncza karta może
-mieć własny język: `reply_language: en`.
+The language of the messages is set in the integration, not in the card: the
+**"Gate message language"** entity (`select`: Polish / English / German /
+Spanish) of the door station device. You can put it on a separate, technical
+dashboard. It starts with HA's language. The card asks the TTS engine whether it
+speaks that language; if not, the gate is not opened and the card says why. A
+single card can have its own language: `reply_language: en`.
 
-Własne przyciski:
+Your own buttons:
 
 ```yaml
-tts_engine: tts.google_translate_pl_pl
+tts_engine: tts.google_translate_en_com
 quick_replies:
-  - name: Wpuść kuriera
+  - name: Let the courier in
     icon: mdi:package-variant
-    open_door: true          # najpierw otwórz furtkę
-    message: Furtka otwarta, proszę zostawić paczkę pod drzwiami. Dziękuję!
-  - name: Nikogo nie ma
-    message:                 # tekst w kilku językach – gra ten z wybranego języka
-      pl: Nikogo nie ma w domu, proszę zostawić awizo.
+    open_door: true          # open the gate first
+    message: The gate is open, please leave the parcel at the door. Thank you!
+  - name: Nobody home
+    message:                 # text in several languages – the selected one plays
       en: Nobody is home, please leave a notice.
-  - name: Gong
-    media: media-source://media_source/local/gong.mp3   # zamiast TTS dowolny plik
+      de: Niemand ist zu Hause, bitte hinterlassen Sie eine Nachricht.
+  - name: Chime
+    media: media-source://media_source/local/chime.mp3   # any file instead of TTS
 ```
 
-To samo w automatyzacji, np. przycisk w powiadomieniu o dzwonku (pomysł
-użytkownika z grupy HA Polska):
+### Courier autopilot (nobody at home)
+
+<img src="docs/images/en/card-autopilot.png" width="420" alt="The card with the courier autopilot on"> <img src="docs/images/en/settings.png" width="420" alt="Door station settings on a technical dashboard">
+
+The **"Courier autopilot"** switch of the door station device: while it is on,
+the integration answers every ring by itself – after 2 seconds it says
+"Hello. Please leave the parcel at the door. Thank you!" on the speaker (in the
+language of the "Gate message language" entity). It runs in HA, so no card has
+to be open. **It never opens the gate** – on purpose, because anybody can ring.
+If someone answers in time, the autopilot stays quiet. The `last_answered`
+attribute shows when it last answered.
+
+The door card also has a round **Autopilot** button next to "Open gate" (green =
+on) – in the popup too. Hide it with `courier_auto: false`.
+
+The switch is meant for automations, e.g. when a parcel tracking integration
+(17TRACK, Parcels, …) knows a courier is on the way today, or when nobody is
+home:
 
 ```yaml
-actions:
-  - action: button.press
-    target: { entity_id: button.domofon_open_door }
-  - action: dahua_vto_talk.play_media
-    data:
-      media_content_id: "media-source://tts/tts.google_translate_pl_pl?message=Furtka otwarta, proszę zostawić paczkę pod drzwiami."
-```
-
-### Automat dla kuriera (bez nikogo w domu)
-
-<img src="docs/images/karta-automat.png" width="420" alt="Karta z włączonym automatem dla kuriera"> <img src="docs/images/ustawienia.png" width="420" alt="Ustawienia domofonu na dashboardzie technicznym">
-
-
-Przełącznik **„Automat dla kuriera”** w urządzeniu domofonu: gdy jest włączony,
-każde zadzwonienie integracja sama obsługuje – po 2 sekundach mówi w głośniku
-„Dzień dobry. Proszę zostawić paczkę pod drzwiami. Dziękuję!” (w języku z encji
-„Język komunikatów przy furtce”). Działa w HA, więc żadna karta nie musi być
-otwarta. **Furtki nie otwiera** – to celowe, bo dzwonić może każdy. Jeśli ktoś
-zdąży odebrać, automat milczy. W atrybucie `last_answered` widać, kiedy ostatnio
-odpowiedział.
-
-W karcie domofonu jest też okrągły przycisk **Automat** obok „Otwórz furtkę”
-(zielony = włączony) – działa też w okienku „Ktoś dzwoni”. Schowasz go przez
-`courier_auto: false`.
-
-Przełącznik jest po to, żeby włączała go automatyzacja, np. gdy integracja
-paczek (InPost, DPD, 17TRACK…) wie, że kurier jest dziś w drodze, albo gdy nikogo
-nie ma w domu:
-
-```yaml
-alias: Kurier w drodze – włącz automat przy furtce
+alias: Courier on the way – autopilot at the gate
 triggers:
   - trigger: state
-    entity_id: sensor.paczki_w_doreczeniu      # Twoja encja z integracji paczek
+    entity_id: sensor.parcels_out_for_delivery   # your parcel tracking entity
     to: ~
 conditions:
   - condition: numeric_state
-    entity_id: sensor.paczki_w_doreczeniu
+    entity_id: sensor.parcels_out_for_delivery
     above: 0
 actions:
   - action: switch.turn_on
-    target: { entity_id: switch.domofon_automat_dla_kuriera }
+    target: { entity_id: switch.door_courier_autopilot }
 ---
-alias: Wieczorem wyłącz automat dla kuriera
+alias: Courier autopilot off in the evening
 triggers:
   - trigger: time
     at: "20:00:00"
 actions:
   - action: switch.turn_off
-    target: { entity_id: switch.domofon_automat_dla_kuriera }
+    target: { entity_id: switch.door_courier_autopilot }
 ```
 
-Nazwy encji sprawdź u siebie. Komunikat czyta silnik TTS z HA (najpierw ten,
-który mówi w wybranym języku).
+Check the entity names in your setup. The message is read by a TTS engine from
+HA (first one that speaks the selected language).
 
-### Osobny widok „Domofon” + przycisk na ekranie głównym
+### Phone notification with reply buttons
 
-Dashboard → Edytuj → ⋮ → Edytor kodu, dopisz widok (`panel: true` = karta na
-całą szerokość, wygodne na iPadzie):
+When someone rings, your phone gets a picture from the gate and the buttons
+**Let the courier in**, **Leave at the door**, **Coming down** and **Open gate**.
+You reply from the lock screen without opening the app, also away from home.
+The message plays on the door station's speaker from Home Assistant, so no
+tablet has to be on.
+
+Setup: **Settings → Devices & services → Dahua VTO Talk → Configure**:
+
+* **Phone notification when someone rings**: pick the phones with the Home
+  Assistant app (`notify.mobile_app_…`),
+* **What opens the gate**: the button, lock, script or switch of your gate.
+  Without it the notification only has "Leave at the door" and "Coming down".
+  For the opening buttons the iPhone asks for Face ID / the passcode first.
+
+The picture comes from the door station itself (`snapshot.cgi`), so you do not
+have to set a camera. When someone answers at home or declines on the tablet,
+the notification disappears from the phones. Android shows the first three
+buttons (a system limit). The **"Ring notifications on the phone"** switch turns
+them off, e.g. at night.
+
+### Ring history
+
+<img src="docs/images/en/history.png" width="420" alt="Ring history in the card"> <img src="docs/images/en/history-picture.png" width="420" alt="A ring picture enlarged in the history">
+
+Every ring goes into the history: the time, a picture from the door station and
+what happened (missed, answered, declined, courier autopilot, reply from the
+phone). The door card has a **history** button in the corner of the picture;
+tap a thumbnail to enlarge the picture. Hide the button with `history: false`.
+
+The integration keeps the last 50 rings. The pictures are in the media folder
+(Media → My media → `dahua_vto_talk`). The **"Last ring"** sensor holds the time
+of the last ring, and in its attributes `outcome`, `image` and the `history`
+list – for your own cards and automations. No pictures: untick **"Save a picture
+from the door station on every ring"** in the options. To clear it: the
+`dahua_vto_talk.clear_history` action.
+
+### Doorbell on speakers
+
+In the integration's options, **"Doorbell on speakers"**: pick speakers (Sonos,
+Google, Alexa, anything HA sees as a `media_player`). When someone rings, they
+say "Someone is at the gate." in Home Assistant's language. Put your own text in
+**"Message on the speakers"**. Speakers that support it play it as an
+announcement (they lower the music and go back to it). The **"Doorbell on
+speakers"** switch turns it off, e.g. in the evening when the kids sleep.
+
+### A separate "Door" view + a button on the home screen
+
+Dashboard → Edit → ⋮ → Raw configuration editor, add a view (`panel: true` =
+the card across the full width, handy on an iPad):
 
 ```yaml
-  - title: Domofon
-    path: domofon
+  - title: Door
+    path: door
     icon: mdi:doorbell-video
     panel: true
     cards:
       - type: custom:dahua-vto-talk-card
-        title: Furtka
+        title: Gate
         camera_card:
           type: custom:webrtc-camera
-          url: domofon_sub
+          url: door_sub
           muted: true
-        open_door_entity: button.domofon_open_door
+        open_door_entity: button.door_open_door
 ```
 
-i na ekranie głównym kafelek, który do niego prowadzi:
+and a tile on the home screen that leads to it:
 
 ```yaml
 type: button
-name: Domofon
+name: Door
 icon: mdi:doorbell-video
 tap_action:
   action: navigate
-  navigation_path: domofon      # ścieżka widoku z powyższego
+  navigation_path: door      # the view path from above
 ```
 
-### Lżejszy, płynny podgląd (WebRTC + podstrumień)
+### A lighter, smooth preview (WebRTC + sub stream)
 
-Wbudowany podgląd HA bywa ciężki (strumień główny, często H.265) i na iPadzie
-potrafi pokazywać tylko stopklatkę. Lepiej działa podstrumień (subtype=1,
-H.264, mała rozdzielczość) puszczony przez go2rtc / WebRTC. Mając zainstalowaną
-integrację **WebRTC Camera** (AlexxIT), wstaw ją do środka karty:
+HA's built-in preview can be heavy (main stream, often H.265) and on an iPad it
+may show only a still frame. The sub stream (subtype=1, H.264, low resolution)
+through go2rtc / WebRTC works better. With the **WebRTC Camera** integration
+(AlexxIT) installed, put it inside the card:
 
 ```yaml
 type: custom:dahua-vto-talk-card
 camera_card:
   type: custom:webrtc-camera
-  url: rtsp://admin:HASLO@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1#backchannel=0
+  url: rtsp://admin:PASSWORD@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1#backchannel=0
   muted: true
-open_door_entity: button.domofon_open_door
+open_door_entity: button.door_open_door
 ```
 
-Dźwięk w podglądzie: domyślnie podstrumień VTO ma dźwięk wyłączony albo w PCM
-16 kHz, którego przeglądarka przez WebRTC nie odtworzy. Integracja sama ustawia
-podstrumieniowi dźwięk **włączony, G.711A 8 kHz** (opcja „Dźwięk podstrumienia
-też w G.711A”, domyślnie włączona). Dźwięk włączasz przyciskiem 🔊 na karcie.
+Sound in the preview: by default the VTO's sub stream has its audio off or in
+PCM 16 kHz, which a browser cannot play through WebRTC. The integration sets the
+sub stream's audio **on, G.711A 8 kHz** by itself (the "Sub stream audio: G.711A
+too" option, on by default). Turn the sound on with the 🔊 button on the card.
 
-**Dźwięk podglądu poza domem (iPad / Safari):** gdy WebRTC nie może się połączyć
-(np. przez internet, z innej sieci), karta WebRTC przechodzi na MSE. go2rtc
-pakuje wtedy dźwięk G.711 w FLAC, którego Safari w MSE nie odtwarza: obraz jest,
-dźwięku nie ma (sprawdzone testem `safari-mse`). Rozwiązanie: w `go2rtc.yaml`
-(ten sam folder co `configuration.yaml`) zdefiniuj strumień, który ma dźwięk
-także w AAC:
+**Preview sound away from home (iPad / Safari):** when WebRTC cannot connect
+(e.g. over the internet, from another network), the WebRTC card falls back to
+MSE. go2rtc then packs G.711 audio into FLAC, which Safari does not play in MSE:
+you get the picture without sound. The fix: in `go2rtc.yaml` (the same folder as
+`configuration.yaml`) define a stream that also has AAC audio:
 
 ```yaml
 streams:
-  domofon_sub:
-    - rtsp://admin:HASLO@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1#backchannel=0
-    - ffmpeg:domofon_sub#audio=aac
+  door_sub:
+    - rtsp://admin:PASSWORD@192.168.1.108:554/cam/realmonitor?channel=1&subtype=1#backchannel=0
+    - ffmpeg:door_sub#audio=aac
 ```
 
-i w karcie użyj `url: domofon_sub`. WebRTC dalej dostaje G.711, MSE (Safari) –
-AAC. Po zmianie zrestartuj HA (albo dodatek go2rtc).
+and use `url: door_sub` in the card. WebRTC still gets G.711, MSE (Safari) gets
+AAC. Restart HA (or the go2rtc add-on) after the change.
 
-**Dlaczego podgląd startuje w MSE, a po „Mów” przechodzi na RTC:** Safari
-ukrywa adres iPada przed WebRTC, dopóki strona nie użyje mikrofonu. Karta
-obchodzi to sama (od 0.1.8): jeśli aplikacja ma już zgodę na mikrofon, przełącza
-podgląd na RTC zaraz po otwarciu, a jeśli nie – po stuknięciu 🔊.
+**Why the preview starts in MSE and switches to RTC after "Talk":** Safari hides
+the iPad's address from WebRTC until the page uses the microphone. The card
+works around it by itself: if the app already has microphone permission, it
+switches the preview to RTC right after opening, otherwise after tapping 🔊.
 
-`#backchannel=0` jest ważne: go2rtc nie zajmie wtedy kanału mówienia, z którego
-korzysta przycisk **Mów**. Zamiast pełnego adresu możesz też podać nazwę
-strumienia z `go2rtc.yaml` (np. `url: domofon_sub`).
+`#backchannel=0` matters: go2rtc then does not take the talk channel that the
+**Talk** button uses. Instead of the full address you can also give a stream
+name from `go2rtc.yaml` (e.g. `url: door_sub`).
 
-### Czy mój głos dochodzi do furtki?
+### Does my voice reach the gate?
 
-Po zakończeniu mówienia karta pokazuje `Wysłano 6.2 s • max głośność 35%` i
-przycisk **▶ Odsłuchaj, co poszło do furtki**: odtwarza dokładnie ten dźwięk,
-który integracja wysłała do domofonu. Słychać siebie wyraźnie = po stronie HA
-wszystko gra. Jeśli głośność jest bliska 0%, mikrofon iPada dawał ciszę
-(uprawnienia aplikacji HA do mikrofonu albo spróbuj w Safari).
+After talking, the card shows `Sent 6.2 s • loudest 35%` and a **▶ Play back what
+went to the gate** button: it plays exactly the audio the integration sent to
+the door station. You hear yourself clearly = everything is fine on the HA side.
+If the level is close to 0%, the iPad's microphone gave silence (the HA app's
+microphone permission, or try Safari).
 
-### Czujniki do szukania problemów
+### Sensors for troubleshooting
 
-* **Raport z karty: mówienie** – po każdym mówieniu z karty: `OK: 5.2 s, max 30%`
-  albo gdzie dźwięk zginął (`mikrofon dawał samą ciszę`, `dźwięk nie dotarł do
-  Home Assistanta`, …). W atrybutach: co widziała przeglądarka (mikrofon,
-  AudioContext, liczba ramek) i co dostał HA (sekundy, poziom, pakiety).
-* **Raport z karty: podgląd** – po stuknięciu 🔊: tryb odtwarzacza (RTC/MSE),
-  czy jest ścieżka dźwięku, czy wideo jest wyciszone.
-* **Dźwięk podstrumienia (podgląd)** – co domofon naprawdę wysyła w subtype=1.
+* **Card report: talking** – after every talk from the card: `OK: 5.2 s, max 30%`
+  or where the sound got lost (`the microphone gave only silence`, `the sound did
+  not reach Home Assistant`, …). Attributes: what the browser saw (microphone,
+  AudioContext, frame count) and what HA got (seconds, level, packets).
+* **Card report: preview** – after tapping 🔊: player mode (RTC/MSE), whether
+  there is an audio track, whether the video is muted.
+* **Sub stream sound (preview)** – what the door station really sends in subtype=1.
 
-Wszystko to jest też w diagnostyce urządzenia (⋮ → Pobierz diagnostykę).
+All of this is also in the device diagnostics (⋮ → Download diagnostics).
 
-### Opcja: przed mówieniem zakończ dzwonienie
+### Option: end the ringing before talking
 
-Ustawienia → Dahua VTO Talk → Konfiguruj → **„Przycisk kończący połączenie VTO”**
-→ wybierz `button.domofon_cancel_call`. Integracja naciśnie go przed otwarciem
-kanału mówienia (tak robi działający setup felipecrs na tym samym modelu).
-Uwaga: zakończy to też dzwonienie w DMSS na telefonach.
+Settings → Dahua VTO Talk → Configure → **"Button that cancels the VTO call"** →
+pick `button.door_cancel_call`. The integration presses it before opening the
+talk channel. Note: this also ends the ringing in DMSS on the phones.
 
-## iPad: aplikacja HA czy Safari?
+## iPad: the HA app or Safari?
 
-Mikrofon w przeglądarce wymaga **HTTPS** (np. `https://twoj-ha.example.com` albo Nabu Casa).
-Dotyczy to też aplikacji HA w sieci domowej: jeśli aplikacja łączy się po
-`http://192.168.x.x:8123`, karta pokaże błąd mikrofonu. Ustaw w aplikacji adres
-z certyfikatem (Ustawienia aplikacji → Serwery → adres wewnętrzny/zewnętrzny).
+The microphone in a browser needs **HTTPS** (e.g. `https://your-ha.example.com`
+or Nabu Casa). This also applies to the HA app on the home network: if the app
+connects to `http://192.168.x.x:8123`, the card shows a microphone error. Set an
+address with a certificate in the app (App settings → Servers → internal/external
+URL).
 
-- **Aplikacja Home Assistant**: najpierw spróbuj tu. Przy pierwszym „Mów” iOS
-  powinien zapytać o mikrofon. Jeśli karta pokaże „Brak dostępu do mikrofonu”:
-  iPad → Ustawienia → Home Assistant → Mikrofon → włącz.
-- **Plan B: Safari.** Otwórz HA w Safari → Udostępnij → **Do ekranu początkowego**.
-  Taka „aplikacja” na pewno dostaje mikrofon (to standard WebKit). Na wiszącego
-  iPada włącz do tego **Dostęp z przewodnikiem**.
-- **Brave na komputerze** blokował dźwięk w nocy. Do HA używaj Chrome albo
-  wyłącz tarcze Brave dla adresu HA.
+- **Home Assistant app**: try this first. On the first "Talk" iOS should ask for
+  the microphone. If the card says "Microphone access denied": iPad → Settings →
+  Home Assistant → Microphone → on.
+- **Plan B: Safari.** Open HA in Safari → Share → **Add to Home Screen**. Such an
+  "app" always gets the microphone (standard WebKit). For a wall iPad turn on
+  **Guided Access** as well.
+- **Brave on a computer** blocked the sound. Use Chrome for HA or turn Brave's
+  shields off for the HA address.
 
-## Okienko „Ktoś dzwoni” (iPad na ścianie i każdy inny ekran)
+## The "Someone is at the gate" popup (wall iPad and any other screen)
 
-![Okienko „Ktoś dzwoni” wyskakujące nad dashboardem](docs/images/popup.png)
+![The "Someone is at the gate" popup over a dashboard](docs/images/en/popup.png)
 
+No extra add-ons (no browser_mod needed). When someone rings, a popup with the
+preview appears on **the devices you choose** (e.g. the wall iPad):
 
-Bez dodatkowych dodatków (browser_mod niepotrzebny). Gdy ktoś zadzwoni, na
-**wybranych urządzeniach** (np. iPad na ścianie) wyskakuje okienko z podglądem:
+* **Answer** – turns on the microphone and the sound from the gate (one tap),
+* **Microphone** – mutes / unmutes your microphone during the call,
+* **Open gate**,
+* **Hang up** – stops talking, mutes the preview and closes the popup,
+* **Decline** – closes the popup without answering.
 
-* **Odbierz** – włącza mikrofon i dźwięk z furtki (jedno stuknięcie),
-* **Mikrofon** – wycisza / włącza Twój mikrofon w trakcie rozmowy,
-* **Otwórz furtkę**,
-* **Rozłącz** – kończy mówienie, wycisza podgląd i zamyka okienko,
-* **Odrzuć** – zamyka okienko bez odbierania.
+When someone answers on one screen, the popup disappears on the others
+("Answered on another screen"). It closes by itself after the time set in the
+options (60 s by default).
 
-Gdy ktoś odbierze na jednym ekranie, na pozostałych okienko znika („Odebrano na
-innym urządzeniu”). Samo zamyka się po czasie z opcji (domyślnie 60 s).
+Setup (once):
 
-Ustawienie (raz):
-
-1. **Ustawienia → Urządzenia i usługi → Dahua VTO Talk → Konfiguruj → „Encja
-   dzwonka”**: wybierz encję, która mówi, że ktoś nacisnął przycisk na
-   domofonie (np. czujnik / zdarzenie przycisku z integracji Dahua). Zamiast
-   tego możesz też w dowolnej automatyzacji wywołać `dahua_vto_talk.ring`:
+1. **Settings → Devices & services → Dahua VTO Talk → Configure → "Doorbell
+   entity"**: pick the entity that says someone pressed the button on the door
+   station (e.g. the button sensor / event from the Dahua integration). Instead,
+   you can also call `dahua_vto_talk.ring` in any automation:
 
    ```yaml
-   alias: Domofon – okienko
+   alias: Door – popup
    triggers:
      - trigger: state
-       entity_id: binary_sensor.domofon_button_pressed   # Twoja encja dzwonka
+       entity_id: binary_sensor.door_button_pressed   # your doorbell entity
        to: "on"
    actions:
      - action: dahua_vto_talk.ring
    ```
 
-2. **Wybierz, które urządzenie dzwoni** (domyślnie żadne – telefony i inne
-   tablety nie dzwonią): na tablecie ściennym stuknij **dzwoneczek** w rogu
-   karty, aż pokaże „okienko” (zagra przy tym dzwonek). Tylko ten tablet będzie
-   pokazywał okienko i dzwonił. Na każdym innym urządzeniu nic nie rób.
-3. Wygląd okienka (kamera, przycisk furtki) bierze się z karty z
-   `call_popup: true` – dodaj tę linijkę do karty na dashboardzie tabletu:
+2. **Pick which devices ring** (none by default – phones and other tablets stay
+   quiet): on the wall tablet tap the **bell** in the corner of the card until it
+   shows "popup" (the ringtone plays once). Only that tablet shows the popup and
+   rings. Do nothing on the other devices.
+3. The popup's look (camera, gate button) comes from the card with
+   `call_popup: true` – add that line to the card on the tablet's dashboard:
 
    ```yaml
    type: custom:dahua-vto-talk-card
-   call_popup: true          # okienko wygląda jak ta karta
+   call_popup: true          # the popup looks like this card
    camera_card:
      type: custom:webrtc-camera
-     url: domofon_sub
+     url: door_sub
      muted: true
-   open_door_entity: button.domofon_open_door
+   open_door_entity: button.door_open_door
    ```
 
-4. **Dzwonek**: w urządzeniu „Domofon – rozmowa” wybierz **Melodię dzwonka**
-   (Ding-dong, Dzwoneczki, Marimba, Krople, Harfa, Wyłączony) i **Głośność
-   dzwonka**. Po zmianie tablet zagra ją raz. Dzwoni w pętli, aż odbierzesz,
-   odrzucisz albo zamkniesz okienko. Jeśli tablet nie gra po przeładowaniu
-   strony, dotknij raz ekranu – przeglądarki blokują dźwięk do pierwszego
-   dotknięcia (aplikacja HA zwykle nie).
+4. **Ringtone**: in the "Door station – talk" device pick the **Ringtone**
+   (Ding-dong, Bells, Marimba, Drops, Harp, Off) and the **Ringtone volume**.
+   After a change the tablet plays it once. It rings in a loop until you answer,
+   decline or close the popup. If the tablet does not play after reloading the
+   page, touch the screen once – browsers block sound until the first touch (the
+   HA app usually does not).
 
-Test bez wychodzenia z domu: **Narzędzia deweloperskie → Akcje →
-`dahua_vto_talk.ring`**. Czujnik **„Połączenie”** (brak / dzwoni / odebrane)
-nadaje się do własnych automatyzacji (np. podświetl ekran, wycisz muzykę).
-Okienko pojawia się, gdy aplikacja HA jest otwarta na ekranie.
+Test without leaving the house: **Developer tools → Actions →
+`dahua_vto_talk.ring`**. The **"Call"** sensor (none / ringing / answered) is
+handy for your own automations (e.g. wake the screen, pause the music). The
+popup appears while the HA app is open on the screen.
 
-## Usługi (np. do automatyzacji)
+## Actions (e.g. for automations)
 
-- `dahua_vto_talk.play_test_tone`: ton testowy (`seconds`, `frequency`, `transport: rtsp|http`, `packet_bytes`, `zero_timestamp`)
-- `dahua_vto_talk.play_media`: odtwórz plik / URL / **TTS** w głośniku domofonu, np. „Paczkę proszę zostawić przy furtce”
-- `dahua_vto_talk.fix_codec`: ustaw G.711A i zwróć, co domofon oferuje
-- `dahua_vto_talk.stop`: zamknij kanał mówienia
-- `dahua_vto_talk.ring`: pokaż okienko „Ktoś dzwoni” na wszystkich ekranach
-- `dahua_vto_talk.dismiss`: zamknij okienko / zakończ dzwonienie
+- `dahua_vto_talk.play_test_tone`: test tone (`seconds`, `frequency`, `transport: rtsp|http`, `packet_bytes`, `zero_timestamp`)
+- `dahua_vto_talk.play_media`: play a file / URL / **TTS** on the door station's speaker, e.g. "Please leave the parcel at the gate"
+- `dahua_vto_talk.fix_codec`: set G.711A and return what the door station offers
+- `dahua_vto_talk.stop`: close the talk channel
+- `dahua_vto_talk.ring`: show the "Someone is at the gate" popup on all screens
+- `dahua_vto_talk.dismiss`: close the popup / end the ringing
+- `dahua_vto_talk.reply`: quick reply at the gate (`reply: courier | leave | coming | open`), like the notification buttons
+- `dahua_vto_talk.clear_history`: clear the ring history and its pictures
 
-## Ustawienia (Konfiguruj)
+## Options (Configure)
 
-| Opcja | Domyślnie | Po co |
+| Option | Default | What for |
 |---|---|---|
-| Ustaw G.711A przed każdą rozmową | tak | Najważniejsza poprawka. |
-| Przywróć oryginalny kodek po rozmowie | nie | Gdy DMSS trzeszczy na G.711A: kodek jest G.711A tylko na czas rozmowy z HA. Wyłącza strażnika. |
-| Co ile sekund pilnować kodeka | 30 | Strażnik w tle (przełącznik „Pilnuj kodeka G.711A”). |
-| Rozmiar pakietu RTP | 1024 | Tyle wysyła go2rtc do domofonów Dahua. Mniej = mniejsze opóźnienie (spróbuj 320). |
-| Znacznik czasu RTP zawsze 0 | tak | Jak go2rtc. |
-| L16 little-endian | nie | Tylko jeśli domofon uparcie zostaje na L16. |
-| Zestawiaj też ścieżkę mikrofonu domofonu | nie | Gdyby jakiś firmware nie przyjmował samej ścieżki do mówienia. |
+| Doorbell entity | – | Shows the "Someone is at the gate" popup, records the ring in the history. |
+| Phone notification when someone rings | – | Phones with the HA app: picture and reply buttons. |
+| What opens the gate | – | For "Let the courier in" and "Open gate" in the notification. |
+| Doorbell on speakers | – | Speakers that say "Someone is at the gate". |
+| Save a picture on every ring | yes | Pictures for the history (last 50). |
+| Set G.711A before every talk | yes | The most important fix. |
+| Restore the original codec after talking | no | If DMSS crackles on G.711A: G.711A only while HA talks. Disables the watchdog. |
+| Codec watchdog interval (s) | 30 | Background watchdog ("Keep G.711A codec" switch). |
+| RTP packet size | 1024 | What go2rtc sends to Dahua doorbells. Smaller = lower delay (try 320). |
+| RTP timestamp always 0 | yes | Like go2rtc. |
+| L16 little-endian | no | Only if the door station keeps staying on L16. |
+| Also SETUP the door microphone track | no | In case some firmware does not accept the talk track alone. |
 
-## Jak to było testowane w claude?
+## How it was tested
 
-- **Atrapa VTO2202F** odtwarzająca jego zachowanie z nocy: dokładnie to samo SDP,
-  digest RTSP ważny tylko na jednym połączeniu, `Content-Base` zakończone
-  `proto=Onvif/`, start w PCM 16 kHz, samoczynny powrót do PCM, jeden mówiący
-  naraz, a głośnik gra tylko G.711 8 kHz.
-- **Prawdziwe go2rtc 1.9.15** przeciw atrapie: dogaduje się tak jak z prawdziwym
-  Dahua i przy L16 też jest cisza, więc atrapa jest wierna. Pakiety go2rtc
-  (1024 B, znacznik czasu 0, marker) są identyczne z pakietami tej integracji,
-  ta sama sekwencja żądań RTSP.
-- **testy automatyczne** w prawdziwym Home Assistant (config flow, opcje,
-  strażnik, ton testowy, websocket, zajęty kanał, złe hasło, rozłączenie,
-  przywracanie kodeka, diagnostyka).
-- **Pełny test w prawdziwym Chrome**: uruchomiony Home Assistant z frontendem,
-  karta na dashboardzie, udawany mikrofon grający 600 Hz, prawdziwe kliknięcie
-  „Mów”. Atrapa domofonu „usłyszała” 600 Hz w PCMA, a po „Stop” kanał się zwolnił.
-  Ten test wyłapał błąd, przez który karta by się nie pokazała („Configuration
-  error”); jest poprawiony.
+- **A fake VTO2202F** that copies the real one's behaviour: the exact same SDP,
+  RTSP digest valid on one connection only, `Content-Base` ending in
+  `proto=Onvif/`, starting in PCM 16 kHz, going back to PCM by itself, one
+  talker at a time, and a speaker that only plays G.711 8 kHz.
+- **Real go2rtc 1.9.15** against the fake: it negotiates exactly like with a real
+  Dahua and is silent with L16 too, so the fake is faithful. go2rtc's packets
+  (1024 B, timestamp 0, marker) are identical to this integration's, with the
+  same RTSP request sequence.
+- **Automated tests** in a real Home Assistant (config flow, options, watchdog,
+  test tone, websocket, busy channel, wrong password, disconnects, codec restore,
+  diagnostics, notifications, history, speakers).
+- **A full test in real Chrome**: Home Assistant with its frontend, the card on a
+  dashboard, a fake microphone playing 600 Hz and a real click on "Talk". The
+  fake door station "heard" 600 Hz in PCMA, and after "Stop" the channel was
+  free. The screenshots above come from that setup.
+- **Real door stations** of users from the HA community – see the table above.
 
-Nie było testu na prawdziwym domofonie. To zrobimy razem: zacznij od „Tonu
-testowego”.
+## Diagnostics to send
 
-## Diagnostyka do wysłania
+Settings → Devices → "Door station – talk" → ⋮ → **Download diagnostics**. The
+file has the door station's current audio settings and the full RTSP answer
+(without the password).
 
-Ustawienia → Urządzenia → „Domofon – rozmowa” → ⋮ → **Pobierz diagnostykę**.
-Plik zawiera aktualne ustawienia audio z domofonu i pełną odpowiedź RTSP (bez hasła).
+## Updates
 
-## Aktualizacje
+HACS shows "Update available" when a new release is out. Click Update, restart
+HA and reload the app/browser (the card updates together with the integration).
+Changes: [CHANGELOG.md](CHANGELOG.md).
 
-HACS sam pokaże „Dostępna aktualizacja”, gdy pojawi się nowe wydanie. Kliknij
-Aktualizuj, uruchom HA ponownie i przeładuj aplikację/przeglądarkę (karta
-aktualizuje się razem z integracją). Lista zmian: [CHANGELOG.md](CHANGELOG.md).
+## Tests (for developers)
 
-## Testy (dla programistów)
-
-Podgląd z dźwiękiem w prawdziwej przeglądarce (go2rtc + WebRTC Camera + HA +
-Chrome, analiza dźwięku z `<video>` po kliknięciu 🔊):
-`tests/e2e/preview_audio_e2e.py` (opis uruchomienia w nagłówku pliku).
+Preview with sound in a real browser (go2rtc + WebRTC Camera + HA + Chrome,
+analysing the sound of the `<video>` after clicking 🔊):
+`tests/e2e/preview_audio_e2e.py` (how to run it is in the file's header).
 
 ```
 pip install pytest-homeassistant-custom-component pytest-timeout
-pytest tests                                   # testy integracji, w tym atrapa VTO
-GO2RTC_BIN=/ścieżka/go2rtc pytest tests        # + porównanie z prawdziwym go2rtc
-npm i jsdom && node tests/js/card.test.js      # karta: resampler, przyciski, kamera
-node tests/js/quick_replies.test.js             # szybkie odpowiedzi (TTS, furtka)
+pytest tests                                   # integration tests, including the fake VTO
+GO2RTC_BIN=/path/to/go2rtc pytest tests        # + comparison with real go2rtc
+npm i jsdom && node tests/js/card.test.js      # card: resampler, buttons, camera
+node tests/js/quick_replies.test.js            # quick replies (TTS, gate)
+node tests/js/history.test.js                  # ring history in the card
 ```
 
-## Autorzy
+## Authors
 
-Integrację zrobił [RystV121](https://github.com/RystV121) razem z Claude (Anthropic):
-pomysł, testy na prawdziwym domofonie i kontakt z użytkownikami po stronie
-RystV121, kod i dokumentacja pisane wspólnie. Dzięki wszystkim, którzy testują
-swoje domofony i zgłaszają wyniki.
+Made by [RystV121](https://github.com/RystV121) together with Claude (Anthropic):
+the idea, tests on a real door station and contact with users on RystV121's
+side, code and documentation written together. Thanks to everyone who tests
+their door stations and reports the results.

@@ -21,9 +21,13 @@ async def main() -> None:
     parser.add_argument("--http", type=int, default=18080)
     parser.add_argument("--debug", type=int, default=18081)
     parser.add_argument("--revert-after", type=float, default=None)
+    parser.add_argument("--snapshot", default=None, help="JPEG that snapshot.cgi answers")
     args = parser.parse_args()
 
     vto = FakeVto(rtsp_port=args.rtsp, http_port=args.http, revert_after=args.revert_after)
+    if args.snapshot:
+        with open(args.snapshot, "rb") as f:
+            vto.snapshot_jpeg = f.read()
     await vto.start()
 
     async def heard(_request: web.Request) -> web.Response:

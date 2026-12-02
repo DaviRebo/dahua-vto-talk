@@ -122,6 +122,9 @@ class FakeVto:
         # VTO2111D-P-S2: a backchannel DESCRIBE while the talk track is held answers 404
         self.busy_describe_status: str | None = None
         self.post_audio: list[tuple[str, bytes]] = []
+        # what snapshot.cgi answers (a tiny JPEG; e2e can load a real picture)
+        self.snapshot_jpeg: bytes = b"\xff\xd8\xff\xe0fake-jpeg\xff\xd9"
+        self.snapshots = 0
         self._revert_task: asyncio.Task | None = None
         self.log: list[str] = []
         self._http_nonces: set[str] = set()
@@ -403,6 +406,9 @@ class FakeVto:
             return web.Response(text=f"sn={SERIAL}\r\n")
         if name == "magicBox.cgi" and action == "getDeviceType":
             return web.Response(text="type=VTO2202F\r\n")
+        if name == "snapshot.cgi":
+            self.snapshots += 1
+            return web.Response(body=self.snapshot_jpeg, content_type="image/jpeg")
         if name == "audio.cgi" and action == "postAudio":
             data = await request.read()
             self.post_audio.append((request.headers.get("Content-Type", ""), data))

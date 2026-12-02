@@ -16,7 +16,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
@@ -46,6 +46,9 @@ SERVICE_TONE_SCHEMA = vol.Schema(
 )
 SERVICE_MEDIA_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string, vol.Required("media_content_id"): cv.string})
 SERVICE_SIMPLE_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string})
+SERVICE_REPLY_SCHEMA = vol.Schema(
+    {vol.Optional(ATTR_ENTRY): cv.string, vol.Required("reply"): vol.In(["courier", "leave", "coming", "open"])}
+)
 
 
 def get_device(hass: HomeAssistant, entry_id: str | None) -> VtoTalkDevice:
@@ -93,6 +96,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     async def dismiss(call: ServiceCall) -> None:
         get_device(hass, call.data.get(ATTR_ENTRY)).call_action("dismiss", "service")
 
+    async def reply(call: ServiceCall) -> None:
+        device = get_device(hass, call.data.get(ATTR_ENTRY))
+        ok = await device.extras.reply(call.data["reply"], by="service")
+        if not ok:
+            raise HomeAssistantError("Home Assistant has no TTS engine for the quick reply")
+
+    async def clear_history(call: ServiceCall) -> None:
+        await get_device(hass, call.data.get(ATTR_ENTRY)).extras.clear_history()
+
+    hass.services.async_register(DOMAIN, "reply", reply, schema=SERVICE_REPLY_SCHEMA)
+    hass.services.async_register(DOMAIN, "clear_history", clear_history, schema=SERVICE_SIMPLE_SCHEMA)
     hass.services.async_register(DOMAIN, "ring", ring, schema=SERVICE_SIMPLE_SCHEMA)
     hass.services.async_register(DOMAIN, "dismiss", dismiss, schema=SERVICE_SIMPLE_SCHEMA)
     return True

@@ -53,14 +53,24 @@
           "restore_codec_after_talk": "Restore the original codec after talking (for DMSS)",
           "fix_sub_stream_audio": "Sub stream audio: G.711A too (for a WebRTC preview)",
           "ring_entity": "Doorbell entity (shows the call popup)",
-          "ring_timeout": "Ringing timeout (s)"
+          "ring_timeout": "Ringing timeout (s)",
+          "notify_services": "Phone notification when someone rings",
+          "open_door_entity": "What opens the gate (for the notification buttons)",
+          "announce_players": "Doorbell on speakers",
+          "announce_message": "Message on the speakers",
+          "ring_snapshots": "Save a picture from the door station on every ring (history)"
         },
         "data_description": {
           "packet_bytes": "1024 is what go2rtc sends to Dahua doorbells. Smaller = lower delay.",
           "cancel_call_entity": "For example the Dahua integration's 'Cancel Call' button.",
           "restore_codec_after_talk": "If DMSS crackles on G.711A: G.711A only while Home Assistant talks. Disables the codec watchdog.",
           "fix_sub_stream_audio": "WebRTC players cannot play the VTO's default PCM 16 kHz sound. Keeps the sub stream (subtype=1) audio on and in G.711A 8 kHz.",
-          "ring_entity": "When it turns on (binary_sensor/input_boolean/switch), fires (event) or changes (sensor), every open Home Assistant screen with the card loaded shows the call popup. E.g. the doorbell/button sensor of the Dahua integration."
+          "ring_entity": "When it turns on (binary_sensor/input_boolean/switch), fires (event) or changes (sensor), every open Home Assistant screen with the card loaded shows the call popup. E.g. the doorbell/button sensor of the Dahua integration.",
+          "notify_services": "Phones with the Home Assistant app. You get a picture from the gate and buttons: Leave at the door, Coming down, and with the gate set below also Let the courier in and Open gate (the iPhone asks for Face ID first).",
+          "open_door_entity": "A button, lock, script or switch that opens the gate. Without it the notification has no opening buttons.",
+          "announce_players": "Speakers (Sonos, Google, Alexa…) that say a TTS message when someone rings.",
+          "announce_message": "Empty = \"Someone is at the gate.\" in Home Assistant's language.",
+          "ring_snapshots": "Pictures go to the media folder (Media → My media → dahua_vto_talk), the last 50 are kept."
         }
       }
     }
@@ -119,6 +129,24 @@
           "ringing": "Ringing",
           "answered": "Answered"
         }
+      },
+      "last_ring": {
+        "name": "Last ring",
+        "state_attributes": {
+          "outcome": {
+            "name": "Outcome",
+            "state": {
+              "missed": "Missed",
+              "answered": "Answered",
+              "declined": "Declined",
+              "auto": "Courier autopilot",
+              "courier": "Courier let in",
+              "leave": "Leave at the door",
+              "coming": "Coming down",
+              "open": "Gate opened"
+            }
+          }
+        }
       }
     },
     "switch": {
@@ -127,6 +155,12 @@
       },
       "courier_auto": {
         "name": "Courier autopilot"
+      },
+      "notify_phone": {
+        "name": "Ring notifications on the phone"
+      },
+      "announce": {
+        "name": "Doorbell on speakers"
       }
     },
     "number": {
@@ -246,6 +280,40 @@
           "name": "Door station",
           "description": "Only with several door stations."
         }
+      }
+    },
+    "reply": {
+      "name": "Quick reply at the gate",
+      "description": "Plays a ready message on the door station's speaker (like the buttons in the card and the notification). \"Let the courier in\" and \"Open gate\" open the gate set in the integration's options.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Door station",
+          "description": "Only with several door stations."
+        },
+        "reply": {
+          "name": "Reply",
+          "description": "Which message."
+        }
+      }
+    },
+    "clear_history": {
+      "name": "Clear ring history",
+      "description": "Removes the list of rings and their pictures.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Door station",
+          "description": "Only with several door stations."
+        }
+      }
+    }
+  },
+  "selector": {
+    "reply": {
+      "options": {
+        "courier": "Let the courier in",
+        "leave": "Leave at the door",
+        "coming": "Coming down",
+        "open": "Open gate"
       }
     }
   }

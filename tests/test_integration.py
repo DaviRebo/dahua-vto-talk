@@ -570,3 +570,173 @@ async def test_courier_autopilot(hass: HomeAssistant, vto: FakeVto, monkeypatch)
     device.call_action("answer", "tablet")
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(played) == 1
+
+
+# ------------------------------------------------ ring extras (0.4.0)
+
+
+def _capture(hass: HomeAssistant, domain: str, service: str) -> list:
+    calls: list = []
+
+    async def handler(call) -> None:
+        calls.append(dict(call.data))
+
+    hass.services.async_register(domain, service, handler)
+    return calls
+
+
+async def test_ring_without_options_keeps_old_behaviour(hass: HomeAssistant, vto: FakeVto, tmp_path) -> None:
+    """Nothing set: no extra switches, no notifications; the history still records the ring."""
+    from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    entry = await setup_entry(hass, vto)
+    reg = er.async_get(hass)
+    for key in ("notify_phone", "announce"):
+        assert reg.async_get_entity_id("switch", DOMAIN, f"{SERIAL}_{key}") is None
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    state = hass.states.get(entity(hass, "sensor", "last_ring"))
+    assert state.state not in ("unknown", "unavailable")
+    assert state.attributes["outcome"] == "missed"
+    assert state.attributes["image"].startswith(f"/media/local/dahua_vto_talk/{SERIAL.lower()}/")
+    assert vto.snapshots == 1
+    files = list((tmp_path / "dahua_vto_talk").rglob("*.jpg"))
+    assert len(files) == 1 and files[0].read_bytes().startswith(b"\xff\xd8")
+    assert entry.runtime_data.call_state == "ringing"
+
+
+async def test_ring_notification_and_reply_from_phone(hass: HomeAssistant, vto: FakeVto, tmp_path, monkeypatch) -> None:
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    hass.config.language = "pl"
+    notes = _capture(hass, "notify", "mobile_app_telefon")
+    unlocks = _capture(hass, "lock", "unlock")
+    entry = await setup_entry(
+        hass,
+        vto,
+        {"notify_services": ["notify.mobile_app_telefon"], "open_door_entity": "lock.furtka"},
+    )
+    device = entry.runtime_data
+    played: list[str] = []
+
+    async def fake_play(media: str) -> None:
+        played.append(media)
+
+    monkeypatch.setattr(device, "play_media", fake_play)
+    monkeypatch.setattr(device, "_courier_engine", lambda lang: ("tts.google_translate_pl_pl", "pl"))
+    assert hass.states.get(entity(hass, "switch", "notify_phone")).state == "on"
+
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(notes) == 1
+    note = notes[0]
+    assert note["title"] == "VTO2202F"
+    assert note["message"].startswith("Ktoś dzwoni do furtki")
+    assert note["data"]["image"].startswith("/media/local/dahua_vto_talk/")
+    actions = note["data"]["actions"]
+    assert [a["title"] for a in actions] == ["Wpuść kuriera", "Zostaw pod drzwiami", "Zaraz schodzę", "Otwórz furtkę"]
+    assert actions[0]["authenticationRequired"] is True and "authenticationRequired" not in actions[1]
+
+    # pressing again while it rings: same visitor, no second notification
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(notes) == 1 and len(device.extras.history) == 1
+
+    # "let the courier in" from the lock screen: gate opens, message plays, popup closes
+    hass.bus.async_fire("mobile_app_notification_action", {"action": actions[0]["action"]})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert unlocks == [{"entity_id": "lock.furtka"}]
+    assert len(played) == 1 and "paczk" in __import__("urllib.parse").parse.unquote(played[0])
+    assert device.call_state == "idle"
+    state = hass.states.get(entity(hass, "sensor", "last_ring"))
+    assert state.attributes["outcome"] == "courier"
+    assert state.attributes["history"][0]["by"] == "phone"
+
+    # another door station's button does nothing here
+    hass.bus.async_fire("mobile_app_notification_action", {"action": "DVTO_OPEN_someotherentry"})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(unlocks) == 1
+
+    # answered at home: the notification goes away on the phones
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    device.call_action("answer", "tablet")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert notes[-1] == {"message": "clear_notification", "data": {"tag": f"dahua_vto_talk_{entry.entry_id}"}}
+    assert hass.states.get(entity(hass, "sensor", "last_ring")).attributes["outcome"] == "answered"
+    device.call_action("hangup", "tablet")
+
+    # switched off (e.g. at night): no notification
+    await hass.services.async_call("switch", "turn_off", {"entity_id": entity(hass, "switch", "notify_phone")}, blocking=True)
+    count = len(notes)
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(notes) == count
+
+
+async def test_notification_without_gate_has_no_open_buttons(hass: HomeAssistant, vto: FakeVto, tmp_path) -> None:
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    hass.config.language = "en"
+    notes = _capture(hass, "notify", "mobile_app_x")
+    await setup_entry(hass, vto, {"notify_services": ["notify.mobile_app_x"]})
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [a["title"] for a in notes[0]["data"]["actions"]] == ["Leave at the door", "Coming down"]
+
+
+async def test_reply_without_tts_does_not_open_the_gate(hass: HomeAssistant, vto: FakeVto, monkeypatch) -> None:
+    from homeassistant.exceptions import HomeAssistantError  # noqa: PLC0415
+
+    unlocks = _capture(hass, "lock", "unlock")
+    entry = await setup_entry(hass, vto, {"open_door_entity": "lock.furtka"})
+    monkeypatch.setattr(entry.runtime_data, "_courier_engine", lambda lang: (None, None))
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(DOMAIN, "reply", {"reply": "courier"}, blocking=True)
+    assert unlocks == []
+    await hass.services.async_call(DOMAIN, "reply", {"reply": "open"}, blocking=True)
+    assert unlocks == [{"entity_id": "lock.furtka"}]
+
+
+async def test_ring_announced_on_speakers(hass: HomeAssistant, vto: FakeVto, monkeypatch) -> None:
+    from homeassistant.components.media_player import MediaPlayerEntityFeature  # noqa: PLC0415
+
+    hass.config.language = "pl"
+    plays = _capture(hass, "media_player", "play_media")
+    hass.states.async_set("media_player.salon", "idle", {"supported_features": int(MediaPlayerEntityFeature.MEDIA_ANNOUNCE)})
+    hass.states.async_set("media_player.kuchnia", "idle", {"supported_features": 0})
+    hass.states.async_set("media_player.garaz", "unavailable", {})
+    entry = await setup_entry(
+        hass, vto, {"announce_players": ["media_player.salon", "media_player.kuchnia", "media_player.garaz"]}
+    )
+    monkeypatch.setattr(entry.runtime_data, "_courier_engine", lambda lang: ("tts.google_translate_pl_pl", "pl"))
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert [p["entity_id"] for p in plays] == ["media_player.salon", "media_player.kuchnia"]
+    assert plays[0]["announce"] is True and "announce" not in plays[1]
+    assert "Kto%C5%9B%20dzwoni" in plays[0]["media_content_id"]
+
+    await hass.services.async_call("switch", "turn_off", {"entity_id": entity(hass, "switch", "announce")}, blocking=True)
+    await hass.services.async_call(DOMAIN, "dismiss", {}, blocking=True)
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(plays) == 2
+
+
+async def test_history_keeps_the_last_rings_and_their_pictures(hass: HomeAssistant, vto: FakeVto, tmp_path, monkeypatch) -> None:
+    from custom_components.dahua_vto_talk import ring_extras  # noqa: PLC0415
+
+    monkeypatch.setattr(ring_extras, "HISTORY_MAX", 2)
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    entry = await setup_entry(hass, vto)
+    extras = entry.runtime_data.extras
+    stamps = iter(["2026-12-01T10:00:00+00:00", "2026-12-01T11:00:00+00:00", "2026-12-01T12:00:00+00:00"])
+    for _ in range(3):
+        monkeypatch.setattr(ring_extras.dt_util, "utcnow", lambda t=next(stamps): ring_extras.dt_util.parse_datetime(t))
+        await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        await hass.services.async_call(DOMAIN, "dismiss", {}, blocking=True)
+    assert [r["time"][11:13] for r in extras.history] == ["12", "11"]
+    names = sorted(p.name for p in (tmp_path / "dahua_vto_talk").rglob("*.jpg"))
+    assert len(names) == 2
+    await hass.services.async_call(DOMAIN, "clear_history", {}, blocking=True)
+    assert extras.history == [] and not list((tmp_path / "dahua_vto_talk").rglob("*.jpg"))

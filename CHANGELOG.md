@@ -1,10 +1,30 @@
 # Zmiany
 
-## 0.3.8
-- **Przycisk „Automat” w okienku „Ktoś dzwoni”** pokazuje się już także w
-  okienku (wcześniej tylko w karcie na dashboardzie). Przy kilku domofonach
-  okienko bierze też język komunikatów z właściwego domofonu.
-- README: zrzuty ekranu i kolaż w ciemnym motywie.
+## 0.4.0
+- **Powiadomienie na telefon z przyciskami**: przy dzwonku telefony z aplikacją
+  HA dostają zdjęcie z furtki i przyciski „Wpuść kuriera”, „Zostaw pod
+  drzwiami”, „Zaraz schodzę”, „Otwórz furtkę”. Odpowiedź leci w głośniku
+  domofonu z HA. Ustawiasz w opcjach integracji; przełącznik „Powiadomienia o
+  dzwonku na telefon” wyłącza je np. na noc.
+- **Historia dzwonków**: każdy dzwonek ze zdjęciem z domofonu i tym, co się
+  stało. Przycisk „historia” w karcie, czujnik „Ostatni dzwonek”, zdjęcia w
+  folderze multimediów (ostatnie 50). Akcja `dahua_vto_talk.clear_history`.
+- **Dzwonek na głośnikach**: „Ktoś dzwoni do furtki.” na wybranych
+  `media_player` (jako ogłoszenie, gdzie się da). Przełącznik „Dzwonek na
+  głośnikach”.
+- Nowa akcja `dahua_vto_talk.reply` (courier / leave / coming / open).
+- Przycisk „Automat” pokazuje się też w okienku „Ktoś dzwoni”; przy kilku
+  domofonach okienko bierze język komunikatów z właściwego domofonu.
+- README po angielsku (`README.md`) i po polsku (`README.pl.md`), ze zrzutami
+  ekranu i kolażem w ciemnym motywie. Urządzenie w instalacjach nie po polsku
+  nazywa się „Door station – talk”.
+- Wszystko nowe jest wyłączone, dopóki nie ustawisz tego w opcjach (poza
+  historią, która tylko zapisuje dzwonki i zdjęcia).
+
+**English:** phone notification with a picture and reply buttons, ring history
+with pictures (card button, "Last ring" sensor), doorbell announcement on
+speakers, `dahua_vto_talk.reply` and `dahua_vto_talk.clear_history` actions,
+the Autopilot button in the popup, English README with screenshots.
 
 ## 0.3.7
 - **Przycisk „Automat” w karcie**: okrągły przycisk obok „Otwórz furtkę” włącza

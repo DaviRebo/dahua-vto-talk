@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "dahua_vto_talk"
-VERSION = "0.3.8"
+VERSION = "0.4.0"
 
 CONF_RTSP_PORT = "rtsp_port"
 CONF_HTTP_PORT = "http_port"
@@ -66,3 +66,86 @@ TALK_ERROR = "error"
 TALK_STATES = [TALK_IDLE, TALK_CONNECTING, TALK_TALKING, TALK_PLAYING, TALK_ERROR]
 
 CARD_URL = f"/{DOMAIN}/dahua-vto-talk-card.js"
+
+# --- ring extras: phone notification, ring history, announcement on speakers
+CONF_NOTIFY_SERVICES = "notify_services"
+CONF_OPEN_DOOR_ENTITY = "open_door_entity"
+CONF_ANNOUNCE_PLAYERS = "announce_players"
+CONF_ANNOUNCE_MESSAGE = "announce_message"
+CONF_SNAPSHOTS = "ring_snapshots"
+
+HISTORY_MAX = 50  # rings kept (with their pictures)
+HISTORY_ATTR_MAX = 20  # rings listed in the "last ring" sensor's attributes
+RING_REPEAT_WINDOW = 20  # s: pressing again while it rings is the same visitor
+NOTIFY_ACTION_PREFIX = "DVTO"
+
+# what the quick replies say at the gate (same texts as the card)
+REPLY_TEXT = {
+    "pl": {
+        "courier": "Furtka otwarta. Proszę zostawić paczkę pod drzwiami. Dziękuję!",
+        "leave": "Proszę zostawić paczkę pod drzwiami. Dziękuję!",
+        "coming": "Dzień dobry, zaraz schodzę.",
+    },
+    "en": {
+        "courier": "The gate is open. Please leave the parcel at the door. Thank you!",
+        "leave": "Please leave the parcel at the door. Thank you!",
+        "coming": "Hello, I'll be right there.",
+    },
+    "de": {
+        "courier": "Das Tor ist offen. Bitte legen Sie das Paket vor die Tür. Danke!",
+        "leave": "Bitte legen Sie das Paket vor die Tür. Danke!",
+        "coming": "Guten Tag, ich komme sofort.",
+    },
+    "es": {
+        "courier": "La puerta está abierta. Por favor, deje el paquete en la puerta. ¡Gracias!",
+        "leave": "Por favor, deje el paquete en la puerta. ¡Gracias!",
+        "coming": "Hola, ya voy.",
+    },
+}
+
+# texts for the household (notification, speakers): Home Assistant's language
+HOUSE_TEXT = {
+    "pl": {
+        "ringing": "Ktoś dzwoni do furtki",
+        "announce": "Ktoś dzwoni do furtki.",
+        "courier": "Wpuść kuriera",
+        "leave": "Zostaw pod drzwiami",
+        "coming": "Zaraz schodzę",
+        "open": "Otwórz furtkę",
+        "auto": "Automat dla kuriera odpowiedział",
+    },
+    "en": {
+        "ringing": "Someone is at the gate",
+        "announce": "Someone is at the gate.",
+        "courier": "Let the courier in",
+        "leave": "Leave at the door",
+        "coming": "Coming down",
+        "open": "Open gate",
+        "auto": "The courier autopilot answered",
+    },
+    "de": {
+        "ringing": "Jemand klingelt am Tor",
+        "announce": "Jemand klingelt am Tor.",
+        "courier": "Kurier reinlassen",
+        "leave": "Vor die Tür legen",
+        "coming": "Komme sofort",
+        "open": "Tor öffnen",
+        "auto": "Der Kurier-Autopilot hat geantwortet",
+    },
+    "es": {
+        "ringing": "Alguien llama a la puerta",
+        "announce": "Alguien llama a la puerta.",
+        "courier": "Dejar pasar al mensajero",
+        "leave": "Dejar en la puerta",
+        "coming": "Ya voy",
+        "open": "Abrir la puerta",
+        "auto": "El piloto automático respondió",
+    },
+}
+
+# outcomes of a ring in the history
+OUTCOME_MISSED = "missed"
+OUTCOME_ANSWERED = "answered"
+OUTCOME_DECLINED = "declined"
+OUTCOME_AUTO = "auto"
+OUTCOMES = [OUTCOME_MISSED, OUTCOME_ANSWERED, OUTCOME_DECLINED, OUTCOME_AUTO, "courier", "leave", "coming", "open"]

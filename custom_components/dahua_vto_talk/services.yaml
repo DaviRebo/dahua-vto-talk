@@ -84,3 +84,27 @@ dismiss:
       selector:
         config_entry:
           integration: dahua_vto_talk
+
+reply:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dahua_vto_talk
+    reply:
+      required: true
+      selector:
+        select:
+          translation_key: reply
+          options:
+            - courier
+            - leave
+            - coming
+            - open
+
+clear_history:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dahua_vto_talk

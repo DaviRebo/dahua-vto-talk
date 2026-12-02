@@ -175,6 +175,11 @@ class VtoTalkDevice:
         self._lock = asyncio.Lock()
         self._unsubs: list = []
 
+        from .ring_extras import RingExtras  # noqa: PLC0415
+
+        # picture + history, phone notification, speakers
+        self.extras = RingExtras(self)
+
     # ----------------------------------------------------------- lifecycle
 
     @property
@@ -186,6 +191,7 @@ class VtoTalkDevice:
         async_dispatcher_send(self.hass, self.signal)
 
     async def async_start(self) -> None:
+        await self.extras.async_start()
         self._unsubs.append(
             async_track_time_interval(
                 self.hass,
@@ -208,6 +214,7 @@ class VtoTalkDevice:
             unsub()
         self._unsubs.clear()
         self._cancel_call_timer()
+        await self.extras.async_stop()
         await self.stop_talk()
 
     # --------------------------------------------------------------- codec
@@ -570,6 +577,17 @@ class VtoTalkDevice:
                 return engine, code
         return (default, None) if default else (None, None)
 
+    def tts_media(self, text: str, language: str) -> str | None:
+        """media-source URL that speaks `text` in `language`; None without a TTS engine."""
+        from .ring_extras import media_url_for_tts  # noqa: PLC0415
+
+        engine, code = self._courier_engine(language)
+        if engine is None:
+            return None
+        if code is None and not (self.hass.config.language or "").startswith(language):
+            _LOGGER.warning("%s: no TTS engine speaks %s, using %s's default voice", self.host, language, engine)
+        return media_url_for_tts(engine, text, code)
+
     async def _courier_auto_reply(self) -> None:
         """Someone rang while the courier autopilot is on: ask them to leave the parcel."""
         await asyncio.sleep(COURIER_AUTO_DELAY)
@@ -589,6 +607,7 @@ class VtoTalkDevice:
             _LOGGER.warning("%s: courier autopilot could not speak: %s", self.host, err)
             return
         self.courier_auto_last = dt_util.utcnow().isoformat()
+        self.extras.set_outcome("auto", "autopilot")
         _LOGGER.info("%s: courier autopilot answered the ring (%s, %s)", self.host, engine, language)
         self._refresh()
 
@@ -656,7 +675,12 @@ class VtoTalkDevice:
         if self.call_state == CALL_ANSWERED:
             return  # already talking: a second press does not pop up again
         _LOGGER.info("%s: ringing (%s)", self.host, source)
+        repeat = self.call_state == CALL_RINGING
         self._set_call(CALL_RINGING, source=source)
+        try:
+            self.extras.on_ring(source, repeat=repeat)
+        except Exception:  # noqa: BLE001 - extras never break the ring
+            _LOGGER.exception("%s: ring extras failed", self.host)
         if self.courier_auto:
             self.hass.async_create_background_task(self._courier_auto_reply(), "dahua_vto_talk courier autopilot")
 
@@ -665,7 +689,12 @@ class VtoTalkDevice:
         """answer / hangup / decline, from the card or a service."""
         if action == "answer":
             self._set_call(CALL_ANSWERED, by=client)
+            self.extras.set_outcome("answered", client)
+            self.hass.async_create_task(self.extras.clear_notification())
         elif action in ("hangup", "decline", "dismiss"):
+            if action == "decline" and self.call_state == CALL_RINGING:
+                self.extras.set_outcome("declined", client)
+                self.hass.async_create_task(self.extras.clear_notification())
             if self.call_state != CALL_IDLE:
                 self._set_call(CALL_IDLE, by=client)
             if action == "hangup" and self._active is not None and self._active.client == "card":

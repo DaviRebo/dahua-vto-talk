@@ -1,40 +1,40 @@
-name: Zgłoś model domofonu
-description: Napisz, czy integracja działa z Twoim domofonem – trafi do tabeli w README.
+name: Report a door station model / Zgłoś model domofonu
+description: Does the integration work with your door station? It goes into the README table. / Czy integracja działa z Twoim domofonem? Trafi do tabeli w README.
 title: "[Model] "
 labels: ["model"]
 body:
   - type: input
     id: model
     attributes:
-      label: Model domofonu
-      placeholder: np. VTO2202F-P-S2
+      label: Door station model / Model domofonu
+      placeholder: e.g. VTO2202F-P-S2
     validations:
       required: true
   - type: input
     id: firmware
     attributes:
-      label: Wersja oprogramowania
-      description: Strona www domofonu → Informacje o systemie → Wersja
-      placeholder: np. 4.511.0000000.1.R
+      label: Firmware / Wersja oprogramowania
+      description: Door station web page → System info → Version / Strona www domofonu → Informacje o systemie → Wersja
+      placeholder: e.g. 4.511.0000000.1.R
     validations:
       required: true
   - type: dropdown
     id: status
     attributes:
-      label: Jak działa?
+      label: How does it work? / Jak działa?
       options:
-        - Wszystko działa (obraz, dźwięk, mówienie)
-        - Działa po zmianie ustawień (opisz niżej)
-        - Nie działa
+        - Everything works (picture, sound, talking) / Wszystko działa
+        - Works after changing settings (describe below) / Działa po zmianie ustawień
+        - Does not work / Nie działa
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Wersja integracji
-      placeholder: np. 0.3.2
+      label: Integration version / Wersja integracji
+      placeholder: e.g. 0.4.0
   - type: textarea
     id: notes
     attributes:
-      label: Uwagi i logi
-      description: Co trzeba było zmienić, jakie błędy wyskakiwały. Logi z Ustawienia → System → Logi (filtr dahua_vto_talk). Usuń z nich hasła i publiczne adresy.
+      label: Notes and logs / Uwagi i logi
+      description: What you had to change, which errors showed up. Logs from Settings → System → Logs (filter dahua_vto_talk). Remove passwords and public addresses. / Co trzeba było zmienić, jakie błędy. Usuń hasła i publiczne adresy.

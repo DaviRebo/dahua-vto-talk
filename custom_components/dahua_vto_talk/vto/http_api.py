@@ -66,7 +66,7 @@ class DahuaHttp:
         self._auth: DigestAuth | None = None
         self._lock = asyncio.Lock()
 
-    async def _request(self, method: str, path: str, **kwargs) -> tuple[int, str]:
+    async def _request(self, method: str, path: str, *, binary: bool = False, **kwargs) -> tuple[int, str | bytes]:
         url = self._base + path
         for attempt in range(2):
             headers = dict(kwargs.pop("headers", {}) or {})
@@ -79,7 +79,7 @@ class DahuaHttp:
                 async with self._session.request(
                     method, URL(url, encoded=True), headers=headers, timeout=TIMEOUT, ssl=False, **kwargs
                 ) as response:
-                    text = await response.text(errors="replace")
+                    text = await response.read() if binary and response.status == 200 else await response.text(errors="replace")
                     if response.status == 401:
                         challenge = pick_challenge(response.headers.getall("WWW-Authenticate", []))
                         if attempt == 0 and challenge:
@@ -104,6 +104,13 @@ class DahuaHttp:
         if text.strip().lower().startswith("error"):
             raise DahuaHttpError(f"GET {path} answered: {text.strip()[:80]}")
         return text
+
+    async def snapshot(self, channel: int = 1) -> bytes:
+        """A JPEG from the door station's own camera."""
+        status, body = await self._request("GET", f"/cgi-bin/snapshot.cgi?channel={channel}", binary=True)
+        if status != 200 or not isinstance(body, bytes) or not body.startswith(b"\xff\xd8"):
+            raise DahuaHttpError(f"snapshot answered {status}")
+        return body
 
     async def get_config(self, name: str) -> dict[str, str]:
         return parse_table(await self.get(f"/cgi-bin/configManager.cgi?action=getConfig&name={name}"))

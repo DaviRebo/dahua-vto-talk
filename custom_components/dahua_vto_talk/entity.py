@@ -22,7 +22,12 @@ class VtoTalkEntity(Entity):
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.unique_id or entry.entry_id)},
-            name=f"Domofon – rozmowa ({device.host})",
+            # Polish installs keep their old name (and entity ids); others get English
+            name=(
+                f"Domofon – rozmowa ({device.host})"
+                if (device.hass.config.language or "").startswith("pl")
+                else f"Door station – talk ({device.host})"
+            ),
             manufacturer="Dahua",
             model="VTO (two-way audio)",
             sw_version=VERSION,

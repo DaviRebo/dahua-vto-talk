@@ -53,14 +53,24 @@
           "restore_codec_after_talk": "Przywróć oryginalny kodek po rozmowie (dla DMSS)",
           "fix_sub_stream_audio": "Dźwięk podstrumienia też w G.711A (dla podglądu WebRTC)",
           "ring_entity": "Encja dzwonka (pokazuje okienko połączenia)",
-          "ring_timeout": "Jak długo pokazywać dzwonienie (s)"
+          "ring_timeout": "Jak długo pokazywać dzwonienie (s)",
+          "notify_services": "Powiadomienie na telefon przy dzwonku",
+          "open_door_entity": "Czym otwierać furtkę (dla przycisków w powiadomieniu)",
+          "announce_players": "Dzwonek na głośnikach",
+          "announce_message": "Komunikat na głośnikach",
+          "ring_snapshots": "Zapisuj zdjęcie z domofonu przy każdym dzwonku (historia)"
         },
         "data_description": {
           "packet_bytes": "1024 to tyle, ile go2rtc wysyła do dzwonków Dahua. Mniej = mniejsze opóźnienie.",
           "cancel_call_entity": "Np. przycisk 'Cancel Call' z integracji Dahua.",
           "restore_codec_after_talk": "Gdy DMSS trzeszczy na G.711A: kodek będzie G.711A tylko w czasie mówienia z HA. Wyłącza strażnika kodeka.",
           "fix_sub_stream_audio": "Odtwarzacze WebRTC nie odtworzą domyślnego dźwięku PCM 16 kHz. Pilnuje, by podstrumień (subtype=1) miał włączony dźwięk w G.711A 8 kHz.",
-          "ring_entity": "Gdy się włączy (binary_sensor/input_boolean/switch), wystrzeli (event) albo zmieni (sensor), każdy otwarty ekran Home Assistanta pokaże okienko „Ktoś dzwoni”. Np. czujnik przycisku/dzwonka z integracji Dahua."
+          "ring_entity": "Gdy się włączy (binary_sensor/input_boolean/switch), wystrzeli (event) albo zmieni (sensor), każdy otwarty ekran Home Assistanta pokaże okienko „Ktoś dzwoni”. Np. czujnik przycisku/dzwonka z integracji Dahua.",
+          "notify_services": "Telefony z aplikacją Home Assistant. Przychodzi zdjęcie z furtki i przyciski: Zostaw pod drzwiami, Zaraz schodzę, a gdy ustawisz furtkę niżej, także Wpuść kuriera i Otwórz furtkę (iPhone pyta wtedy o Face ID).",
+          "open_door_entity": "Przycisk, zamek, skrypt albo przełącznik, który otwiera furtkę. Bez tego powiadomienie nie pokaże przycisków otwierających.",
+          "announce_players": "Głośniki (Sonos, Google, Alexa…), na których przy dzwonku zabrzmi komunikat TTS.",
+          "announce_message": "Puste = „Ktoś dzwoni do furtki.” w języku Home Assistanta.",
+          "ring_snapshots": "Zdjęcia trafiają do folderu multimediów (Media → My media → dahua_vto_talk), trzymane jest ostatnie 50."
         }
       }
     }
@@ -119,6 +129,24 @@
           "ringing": "Dzwoni",
           "answered": "Odebrane"
         }
+      },
+      "last_ring": {
+        "name": "Ostatni dzwonek",
+        "state_attributes": {
+          "outcome": {
+            "name": "Co się stało",
+            "state": {
+              "missed": "Nikt nie odebrał",
+              "answered": "Odebrane",
+              "declined": "Odrzucone",
+              "auto": "Automat dla kuriera",
+              "courier": "Wpuszczony kurier",
+              "leave": "Zostaw pod drzwiami",
+              "coming": "Zaraz schodzę",
+              "open": "Otwarta furtka"
+            }
+          }
+        }
       }
     },
     "switch": {
@@ -127,6 +155,12 @@
       },
       "courier_auto": {
         "name": "Automat dla kuriera"
+      },
+      "notify_phone": {
+        "name": "Powiadomienia o dzwonku na telefon"
+      },
+      "announce": {
+        "name": "Dzwonek na głośnikach"
       }
     },
     "number": {
@@ -246,6 +280,40 @@
           "name": "Domofon",
           "description": "Tylko przy kilku domofonach."
         }
+      }
+    },
+    "reply": {
+      "name": "Szybka odpowiedź przy furtce",
+      "description": "Odtwarza gotowy komunikat w głośniku domofonu (jak przyciski w karcie i w powiadomieniu). „Wpuść kuriera” i „Otwórz furtkę” otwierają furtkę ustawioną w opcjach integracji.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Domofon",
+          "description": "Tylko przy kilku domofonach."
+        },
+        "reply": {
+          "name": "Odpowiedź",
+          "description": "Który komunikat."
+        }
+      }
+    },
+    "clear_history": {
+      "name": "Wyczyść historię dzwonków",
+      "description": "Usuwa listę dzwonków i ich zdjęcia.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Domofon",
+          "description": "Tylko przy kilku domofonach."
+        }
+      }
+    }
+  },
+  "selector": {
+    "reply": {
+      "options": {
+        "courier": "Wpuść kuriera",
+        "leave": "Zostaw pod drzwiami",
+        "coming": "Zaraz schodzę",
+        "open": "Otwórz furtkę"
       }
     }
   }

@@ -44,7 +44,7 @@
  * open, hang up. Other phones/tablets stay quiet.
  */
 
-const CARD_VERSION = "0.3.8";
+const CARD_VERSION = "0.4.0";
 
 // One id per open page: tells "answered here" from "answered on another screen".
 const CLIENT_ID = `c${Math.random().toString(36).slice(2, 10)}`;
@@ -205,6 +205,17 @@ const TEXT = {
     diag_playing: "gra",
     yes: "tak",
     no: "nie",
+    history: "historia",
+    history_title: "Historia dzwonków",
+    history_empty: "Nikt jeszcze nie dzwonił.",
+    history_hint: "Kto i kiedy dzwonił",
+    today: "dziś",
+    yesterday: "wczoraj",
+    outcome: {
+      missed: "Nikt nie odebrał", answered: "Odebrane", declined: "Odrzucone", auto: "Automat dla kuriera",
+      courier: "Wpuszczony kurier", leave: "Zostaw pod drzwiami", coming: "Zaraz schodzę", open: "Otwarta furtka",
+    },
+    by_phone: "z telefonu",
   },
   en: {
     talk: "Talk",
@@ -266,6 +277,17 @@ const TEXT = {
     diag_playing: "playing",
     yes: "yes",
     no: "no",
+    history: "history",
+    history_title: "Ring history",
+    history_empty: "Nobody has rung yet.",
+    history_hint: "Who rang and when",
+    today: "today",
+    yesterday: "yesterday",
+    outcome: {
+      missed: "Missed", answered: "Answered", declined: "Declined", auto: "Courier autopilot",
+      courier: "Courier let in", leave: "Leave at the door", coming: "Coming down", open: "Gate opened",
+    },
+    by_phone: "from the phone",
   },
 };
 
@@ -323,6 +345,7 @@ class DahuaVtoTalkCard extends HTMLElement {
     }
     if (first) this._render();
     this._updateCourier();
+    this._updateHistory();
     if (!this._config.popup && popupEnabled()) Ringer.maybePreview(ringSettings(hass, this._config));
     if (this._listening) {
       const db = this._previewGainDb();
@@ -451,7 +474,32 @@ class DahuaVtoTalkCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         :host { display: block; }
-        ha-card { overflow: hidden; }
+        ha-card { overflow: hidden; position: relative; }
+        .hist { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column;
+          background: var(--ha-card-background, var(--card-background-color, #1c1c1c)); }
+        .hist[hidden] { display: none; }
+        .hhead { display: flex; align-items: center; padding: 12px 12px 8px 16px; font-size: 16px; font-weight: 600; }
+        .hhead span { flex: 1; }
+        .hclose { border: 0; background: var(--secondary-background-color, #333); color: var(--primary-text-color);
+          width: 34px; height: 34px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+        .hbig { padding: 0 12px 8px; cursor: zoom-out; }
+        .hbig[hidden] { display: none; }
+        .hbig img { width: 100%; border-radius: 12px; display: block; background: #000; }
+        .hlist { overflow-y: auto; padding: 0 8px 12px; flex: 1; }
+        .hrow { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 12px; }
+        .hrow + .hrow { border-top: 1px solid var(--divider-color, rgba(255,255,255,.08)); }
+        .hthumb { width: 96px; height: 60px; border-radius: 8px; background: #000 center/cover no-repeat; flex: 0 0 96px;
+          border: 0; padding: 0; cursor: zoom-in; display: grid; place-items: center; color: #777; }
+        .hthumb.none { cursor: default; background: var(--secondary-background-color, #333); }
+        .htxt { flex: 1; min-width: 0; }
+        .htime { font-size: 15px; font-weight: 600; }
+        .hout { font-size: 13px; color: var(--secondary-text-color); display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+        .hout ha-icon { --mdc-icon-size: 16px; }
+        .hout.ok ha-icon { color: var(--success-color, #43a047); }
+        .hout.miss ha-icon { color: var(--warning-color, #f57c00); }
+        .hout.no ha-icon { color: var(--error-color, #e53935); }
+        .hout.auto ha-icon { color: var(--info-color, #039be5); }
+        .hempty { padding: 24px 16px; color: var(--secondary-text-color); text-align: center; }
         .stage { position: relative; background: #000; }
         .cam { position: relative; background: #000; min-height: 40px; }
         .cam .msg { color: #fff; padding: 16px; font-size: 14px; }
@@ -525,6 +573,7 @@ class DahuaVtoTalkCard extends HTMLElement {
             <span class="chip">${icon("mdi:doorbell-video")}<span>${c.title || t.door}</span></span>
             <span class="chip" id="live"><span class="dot"></span><span id="livelb">${t.muted_short}</span></span>
             <span class="spacer"></span>
+            ${!popup && this._historyEntity() ? `<button class="chip" id="histchip" title="${t.history_hint}">${icon("mdi:history")}<span>${t.history}</span></button>` : ""}
             ${popup ? `<button class="chip" id="close" title="${t.close}">${icon("mdi:close")}</button>`
                     : `<button class="chip" id="popupchip" title="${t.popup_hint}">${icon("mdi:bell-ring-outline")}<span id="popuplb"></span></button>`}
           </div>
@@ -545,6 +594,11 @@ class DahuaVtoTalkCard extends HTMLElement {
           `<button class="reply" data-reply="${i}">${icon(r.icon || (r.open_door ? "mdi:lock-open-variant" : "mdi:message-text-outline"))}<span>${esc(r.name || r.message || "")}</span></button>`).join("")}</div></div>` : ""}
         <div class="status" id="status"><div class="meter"><div id="lvl"></div></div><span id="stxt">${t.idle}</span></div>
         <div class="summary" id="summary" hidden><span id="sumtxt"></span><button id="playback">${t.playback}</button></div>
+        <div class="hist" id="hist" hidden>
+          <div class="hhead"><span>${t.history_title}</span><button class="hclose" id="histclose" title="${t.close}">${icon("mdi:close")}</button></div>
+          <div class="hbig" id="histbig" hidden><img alt=""></div>
+          <div class="hlist" id="histlist"></div>
+        </div>
       </ha-card>`;
     const $ = (id) => this.shadowRoot.getElementById(id);
     const talk = $("talk");
@@ -590,6 +644,19 @@ class DahuaVtoTalkCard extends HTMLElement {
     $("decline").addEventListener("click", () => this._decline());
     $("mute").addEventListener("click", () => this._toggleMic());
     $("hangup").addEventListener("click", () => this._hangup());
+    const histchip = $("histchip");
+    if (histchip) histchip.addEventListener("click", () => this._showHistory(true));
+    const histclose = $("histclose");
+    if (histclose) histclose.addEventListener("click", () => this._showHistory(false));
+    const histlist = $("histlist");
+    if (histlist) {
+      histlist.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-img]");
+        if (b && b.dataset.img) this._bigImage(b.dataset.img);
+      });
+    }
+    const histbig = $("histbig");
+    if (histbig) histbig.addEventListener("click", () => { histbig.hidden = true; });
     const close = $("close");
     if (close) close.addEventListener("click", () => (this._inCall ? this._hangup() : this._closePopup()));
     const chip = $("popupchip");
@@ -1305,6 +1372,90 @@ class DahuaVtoTalkCard extends HTMLElement {
       return r && r.platform === "dahua_vto_talk" && r.translation_key === "courier_auto" && e.startsWith("switch.")
         && this._ofThisEntry(r);
     }) || null;
+  }
+
+  // the integration's "last ring" sensor (history in its attributes); null = no history button
+  _historyEntity() {
+    if (!this._config || this._config.history === false || !this._hass) return null;
+    const ents = this._hass.entities || {};
+    return Object.keys(ents).find((e) => {
+      const r = ents[e];
+      return r && r.platform === "dahua_vto_talk" && r.translation_key === "last_ring" && e.startsWith("sensor.")
+        && this._ofThisEntry(r);
+    }) || null;
+  }
+
+  _showHistory(on) {
+    const el = this.shadowRoot && this.shadowRoot.getElementById("hist");
+    if (!el) return;
+    el.hidden = !on;
+    this._historyOpen = on;
+    this._historyShown = null;
+    if (on) this._updateHistory();
+    else this.shadowRoot.getElementById("histbig").hidden = true;
+  }
+
+  // /media/... needs a signed path for <img>; cached for the page's life
+  _signed(path) {
+    this._signCache = this._signCache || {};
+    if (!this._signCache[path]) {
+      this._signCache[path] = Promise.resolve(this._hass.callWS({ type: "auth/sign_path", path, expires: 86400 }))
+        .then((r) => (r && r.path) || null).catch(() => null);
+    }
+    return this._signCache[path];
+  }
+
+  async _bigImage(path) {
+    const big = this.shadowRoot.getElementById("histbig");
+    const url = await this._signed(path);
+    if (!url) return;
+    big.querySelector("img").src = url;
+    big.hidden = false;
+    big.scrollIntoView && big.scrollIntoView({ block: "nearest" });
+  }
+
+  _updateHistory() {
+    if (!this._historyOpen) return;
+    const id = this._historyEntity();
+    const st = id && this._hass.states[id];
+    const list = this.shadowRoot && this.shadowRoot.getElementById("histlist");
+    if (!list) return;
+    const key = st ? `${st.last_updated}` : "none";
+    if (this._historyShown === key) return;
+    this._historyShown = key;
+    const t = this._t;
+    const rings = (st && Array.isArray(st.attributes.history)) ? st.attributes.history : [];
+    if (!rings.length) {
+      list.innerHTML = `<div class="hempty">${t.history_empty}</div>`;
+      return;
+    }
+    const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+    const look = {
+      missed: ["miss", "mdi:phone-missed"], answered: ["ok", "mdi:phone-check"], declined: ["no", "mdi:phone-cancel"],
+      auto: ["auto", "mdi:package-variant-closed-check"], courier: ["ok", "mdi:package-variant"],
+      leave: ["ok", "mdi:package-down"], coming: ["ok", "mdi:run-fast"], open: ["ok", "mdi:lock-open-variant"],
+    };
+    const lang = this._hass.language || "en";
+    const day = (d) => {
+      const now = new Date();
+      const y = new Date(now); y.setDate(now.getDate() - 1);
+      if (d.toDateString() === now.toDateString()) return t.today;
+      if (d.toDateString() === y.toDateString()) return t.yesterday;
+      return d.toLocaleDateString(lang, { day: "numeric", month: "short" });
+    };
+    list.innerHTML = rings.map((r) => {
+      const d = new Date(r.time);
+      const [cls, ic] = look[r.outcome] || look.missed;
+      const label = (t.outcome[r.outcome] || r.outcome) + (r.by === "phone" ? ` · ${t.by_phone}` : "");
+      const thumb = r.image
+        ? `<button class="hthumb" data-img="${esc(r.image)}" data-src="${esc(r.image)}"></button>`
+        : `<span class="hthumb none"><ha-icon icon="mdi:image-off-outline"></ha-icon></span>`;
+      return `<div class="hrow">${thumb}<div class="htxt"><div class="htime">${day(d)}, ${d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}</div>`
+        + `<div class="hout ${cls}"><ha-icon icon="${ic}"></ha-icon><span>${esc(label)}</span></div></div></div>`;
+    }).join("");
+    for (const b of list.querySelectorAll("[data-src]")) {
+      this._signed(b.dataset.src).then((url) => { if (url) b.style.backgroundImage = `url("${url}")`; });
+    }
   }
 
   _updateCourier() {

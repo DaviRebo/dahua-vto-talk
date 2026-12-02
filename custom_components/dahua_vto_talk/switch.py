@@ -15,7 +15,14 @@ from .entity import VtoTalkEntity
 
 
 async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddEntitiesCallback) -> None:
-    async_add_entities([KeepCodecSwitch(entry.runtime_data), CourierAutoSwitch(entry.runtime_data)])
+    device: VtoTalkDevice = entry.runtime_data
+    entities = [KeepCodecSwitch(device), CourierAutoSwitch(device)]
+    # only when set in the options: no dead switches for everybody else
+    if device.extras.notify_services:
+        entities.append(ExtrasSwitch(device, "notify_phone", "notify_on", "mdi:cellphone-message"))
+    if device.extras.announce_players:
+        entities.append(ExtrasSwitch(device, "announce", "announce_on", "mdi:speaker-message"))
+    async_add_entities(entities)
 
 
 class KeepCodecSwitch(VtoTalkEntity, SwitchEntity, RestoreEntity):
@@ -75,4 +82,30 @@ class CourierAutoSwitch(VtoTalkEntity, SwitchEntity, RestoreEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self.device.courier_auto = False
+        self.async_write_ha_state()
+
+
+class ExtrasSwitch(VtoTalkEntity, SwitchEntity, RestoreEntity):
+    """Phone notifications / announcement on speakers for a ring, on or off (e.g. at night)."""
+
+    def __init__(self, device: VtoTalkDevice, key: str, attr: str, icon: str) -> None:
+        super().__init__(device, key)
+        self._flag = attr
+        self._attr_icon = icon
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        setattr(self.device.extras, self._flag, not (last is not None and last.state == STATE_OFF))
+
+    @property
+    def is_on(self) -> bool:
+        return getattr(self.device.extras, self._flag)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        setattr(self.device.extras, self._flag, True)
+        self.async_write_ha_state()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        setattr(self.device.extras, self._flag, False)
         self.async_write_ha_state()

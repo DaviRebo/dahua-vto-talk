@@ -26,6 +26,7 @@ async def async_setup_entry(hass: HomeAssistant, entry, async_add_entities: AddE
             TalkReportSensor(device),
             CallStateSensor(device),
             PreviewReportSensor(device),
+            LastRingSensor(device),
         ]
     )
 
@@ -173,3 +174,35 @@ class CallStateSensor(VtoTalkEntity, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         info = self.device.call_info()
         return {"since": info["since"], "answered_by": info["by"], "source": info["source"]}
+
+
+class LastRingSensor(VtoTalkEntity, SensorEntity):
+    """Time of the last ring; the ring history (with pictures) in its attributes."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:doorbell"
+
+    def __init__(self, device: VtoTalkDevice) -> None:
+        super().__init__(device, "last_ring")
+
+    @property
+    def native_value(self):
+        from homeassistant.util import dt as dt_util  # noqa: PLC0415
+
+        last = self.device.extras.last()
+        return dt_util.parse_datetime(last["time"]) if last else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        from .const import HISTORY_ATTR_MAX  # noqa: PLC0415
+
+        extras = self.device.extras
+        last = extras.last()
+        rings = [extras.public(r) for r in extras.history[:HISTORY_ATTR_MAX]]
+        return {
+            "outcome": rings[0]["outcome"] if rings else None,
+            "image": rings[0]["image"] if rings else None,
+            "history": rings,
+            "count": len(extras.history),
+            "source": last.get("source") if last else None,
+        }

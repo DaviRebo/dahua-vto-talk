@@ -14,7 +14,12 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const import (
+    CONF_ANNOUNCE_MESSAGE,
+    CONF_ANNOUNCE_PLAYERS,
     CONF_CANCEL_CALL_ENTITY,
+    CONF_NOTIFY_SERVICES,
+    CONF_OPEN_DOOR_ENTITY,
+    CONF_SNAPSHOTS,
     CONF_RING_ENTITY,
     CONF_RING_TIMEOUT,
     DEFAULT_RING_TIMEOUT,
@@ -172,8 +177,18 @@ class VtoTalkOptionsFlow(OptionsFlow):
                 user_input[CONF_CANCEL_CALL_ENTITY] = ""
             if not user_input.get(CONF_RING_ENTITY):
                 user_input[CONF_RING_ENTITY] = ""
+            for key in (CONF_NOTIFY_SERVICES, CONF_ANNOUNCE_PLAYERS):
+                user_input[key] = list(user_input.get(key) or [])
+            for key in (CONF_OPEN_DOOR_ENTITY, CONF_ANNOUNCE_MESSAGE):
+                user_input[key] = user_input.get(key) or ""
             return self.async_create_entry(data=user_input)
         o = self.config_entry.options
+        phones = sorted(
+            f"notify.{svc}" for svc in self.hass.services.async_services_for_domain("notify") if svc.startswith("mobile_app_")
+        )
+        for svc in o.get(CONF_NOTIFY_SERVICES) or []:
+            if svc not in phones:
+                phones.append(svc)
         schema = vol.Schema(
             {
                 vol.Optional(
@@ -185,6 +200,25 @@ class VtoTalkOptionsFlow(OptionsFlow):
                 vol.Required(CONF_RING_TIMEOUT, default=o.get(CONF_RING_TIMEOUT, DEFAULT_RING_TIMEOUT)): vol.All(
                     vol.Coerce(int), vol.Range(min=10, max=600)
                 ),
+                vol.Optional(
+                    CONF_NOTIFY_SERVICES, description={"suggested_value": o.get(CONF_NOTIFY_SERVICES) or []}
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=phones, multiple=True, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN
+                    )
+                ),
+                vol.Optional(
+                    CONF_OPEN_DOOR_ENTITY, description={"suggested_value": o.get(CONF_OPEN_DOOR_ENTITY) or None}
+                ): selector.EntitySelector(
+                    selector.EntitySelectorConfig(domain=["button", "input_button", "lock", "script", "switch"])
+                ),
+                vol.Optional(
+                    CONF_ANNOUNCE_PLAYERS, description={"suggested_value": o.get(CONF_ANNOUNCE_PLAYERS) or []}
+                ): selector.EntitySelector(selector.EntitySelectorConfig(domain="media_player", multiple=True)),
+                vol.Optional(
+                    CONF_ANNOUNCE_MESSAGE, description={"suggested_value": o.get(CONF_ANNOUNCE_MESSAGE) or None}
+                ): selector.TextSelector(),
+                vol.Required(CONF_SNAPSHOTS, default=o.get(CONF_SNAPSHOTS, True)): bool,
                 vol.Required(CONF_FORCE_CODEC, default=o.get(CONF_FORCE_CODEC, True)): bool,
                 vol.Required(CONF_RESTORE_CODEC, default=o.get(CONF_RESTORE_CODEC, False)): bool,
                 vol.Required(CONF_FIX_SUB_STREAM, default=o.get(CONF_FIX_SUB_STREAM, True)): bool,
