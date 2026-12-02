@@ -503,3 +503,13 @@ def test_card_version_matches_manifest():
     manifest = json.loads((root / "manifest.json").read_text())["version"]
     card = (root / "frontend" / "dahua-vto-talk-card.js").read_text()
     assert re.search(r'const CARD_VERSION = "([^"]+)"', card).group(1) == manifest
+
+
+
+async def test_config_flow_http_refused_but_rtsp_ok(hass: HomeAssistant, vto: FakeVto) -> None:
+    """Seen on VTO2211G-WP-S2 fw 4.800: RTSP takes the login, the HTTP API does not."""
+    vto.http_password = "something-else"
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], entry_data(vto))
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "http_auth"}

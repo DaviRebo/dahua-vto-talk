@@ -29,7 +29,8 @@
       "cannot_connect": "Brak połączenia RTSP z domofonem.",
       "invalid_auth": "Domofon odrzucił login lub hasło.",
       "no_backchannel": "Domofon nie wystawił ścieżki do mówienia (ONVIF backchannel).",
-      "onvif_auth": "Domofon przyjmuje ten login do obrazu, ale kanał rozmowy (ONVIF) ma osobną listę użytkowników. Na stronie domofonu dodaj użytkownika ONVIF z dokładnie tym samym loginem i hasłem (albo załóż nowego, np. \"ha\", zarówno jako zwykłego użytkownika, jak i użytkownika ONVIF) i wpisz go tutaj."
+      "onvif_auth": "Domofon przyjmuje ten login do obrazu, ale kanał rozmowy (ONVIF) ma osobną listę użytkowników. Na stronie domofonu dodaj użytkownika ONVIF z dokładnie tym samym loginem i hasłem (albo załóż nowego, np. \"ha\", zarówno jako zwykłego użytkownika, jak i użytkownika ONVIF) i wpisz go tutaj.",
+      "http_auth": "Rozmowa działa (RTSP przyjął login), ale domofon odrzucił logowanie do API HTTP. Integracja potrzebuje go do przestawiania kodeka. Na nowszym oprogramowaniu sprawdź na stronie domofonu, czy API HTTP/CGI jest włączone dla tego użytkownika, i spróbuj tego samego loginu w przeglądarce pod adresem http://IP/cgi-bin/magicBox.cgi?action=getDeviceType."
     },
     "abort": {
       "already_configured": "Już skonfigurowane",

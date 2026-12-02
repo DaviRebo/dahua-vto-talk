@@ -1,5 +1,12 @@
 # Zmiany
 
+## 0.3.4
+- **Logowanie HTTP na nowszym oprogramowaniu** (np. VTO2211G-WP-S2, fw 4.800):
+  gdy RTSP przyjmuje login, a API HTTP go odrzuca, integracja pokazuje osobny
+  komunikat z podpowiedzią (sprawdź, czy API HTTP/CGI jest włączone dla tego
+  użytkownika) zamiast ogólnego „zły login lub hasło”. W logu widać, jakie
+  metody logowania proponuje API HTTP domofonu.
+
 ## 0.3.3
 - **„DESCRIBE answered 404” przy mówieniu**: na VTO2111D-P-S2 domofon odpowiada
   404, gdy kanał mówienia trzyma już ktoś inny. Najczęściej to podgląd w karcie

@@ -100,6 +100,8 @@ class FakeVto:
         self.bind_host = host
         self.username = username
         self.password = password
+        # newer firmware may refuse the HTTP API although RTSP accepts the login
+        self.http_password: str | None = None
         self.compression = "PCM"
         self.frequency = 16000
         # the sub stream (subtype=1) ships with its sound off on many units
@@ -363,7 +365,7 @@ class FakeVto:
         params = dict(re.findall(r'(\w+)="?([^",]*)"?', header))
         if params.get("nonce") not in self._http_nonces or params.get("username") != self.username:
             return False
-        ha1 = md5(f"{self.username}:{self.realm}:{self.password}")
+        ha1 = md5(f"{self.username}:{self.realm}:{self.http_password or self.password}")
         ha2 = md5(f"{request.method}:{params.get('uri')}")
         expected = md5(f"{ha1}:{params['nonce']}:{params.get('nc')}:{params.get('cnonce')}:{params.get('qop')}:{ha2}")
         return params.get("response") == expected and params.get("uri") == request.raw_path

@@ -86,6 +86,11 @@ class DahuaHttp:
                             self._auth = DigestAuth.from_header(self._username, self._password, challenge)
                             kwargs["headers"] = {k: v for k, v in headers.items() if k != "Authorization"}
                             continue
+                        _LOGGER.warning(
+                            "%s %s refused with 401 by %s; challenges offered: %s",
+                            method, path.split("?", 1)[0], self._base,
+                            response.headers.getall("WWW-Authenticate", []),
+                        )
                         raise DahuaAuthError("the door station refused the user name or password")
                     return response.status, text
             except (aiohttp.ClientError, TimeoutError) as err:

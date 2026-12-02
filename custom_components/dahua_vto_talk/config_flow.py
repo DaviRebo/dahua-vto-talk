@@ -118,7 +118,7 @@ async def validate(hass, data: dict[str, Any]) -> tuple[dict[str, str], dict[str
         info["model"] = await http.get_device_type()
     except DahuaAuthError as err:
         _LOGGER.warning("HTTP login to %s refused (RTSP login worked): %s", data[CONF_HOST], err)
-        errors["base"] = "invalid_auth"
+        errors["base"] = "http_auth"
     except DahuaHttpError as err:
         # Talking works without HTTP; only codec keeping needs it.
         _LOGGER.warning("HTTP API of %s not reachable (%s); codec keeping will not work", data[CONF_HOST], err)

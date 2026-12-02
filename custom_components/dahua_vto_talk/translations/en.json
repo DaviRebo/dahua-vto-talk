@@ -29,7 +29,8 @@
       "cannot_connect": "Cannot reach the door station over RTSP.",
       "invalid_auth": "The door station refused the user name or password.",
       "no_backchannel": "The door station did not offer an ONVIF talk track (backchannel).",
-      "onvif_auth": "The door station accepts this login for video, but the talk channel (ONVIF) has its own users. On the door station's web page add an ONVIF user with exactly the same user name and password (or create a new user, e.g. \"ha\", both as a normal user and as an ONVIF user) and enter it here."
+      "onvif_auth": "The door station accepts this login for video, but the talk channel (ONVIF) has its own users. On the door station's web page add an ONVIF user with exactly the same user name and password (or create a new user, e.g. \"ha\", both as a normal user and as an ONVIF user) and enter it here.",
+      "http_auth": "Talking works (RTSP accepted the login), but the door station's HTTP API refused it. The integration needs it to switch the audio codec. On newer firmware check on the door station's web page that the HTTP/CGI API is enabled for this user, and try the same login at http://IP/cgi-bin/magicBox.cgi?action=getDeviceType in a browser."
     },
     "abort": {
       "already_configured": "Already configured",
