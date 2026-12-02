@@ -123,6 +123,31 @@ const src = fs.readFileSync(CARD, "utf8");
     await tick();
     assert(!services[0][2].media_content_id.includes("language="), services[0][2].media_content_id);
   }
+  // courier autopilot toggle: shown when the integration has the switch, reflects and toggles it
+  {
+    const states = { "switch.domofon_automat_dla_kuriera": { state: "off" } };
+    const { card, root, services } = await make({}, states);
+    assert.strictEqual(root.getElementById("courier"), null, "no switch in HA: no toggle");
+    card.hass = Object.assign({}, card.hass, { entities: {
+      "switch.domofon_automat_dla_kuriera": { platform: "dahua_vto_talk", translation_key: "courier_auto" } } });
+    card._build();
+    card.hass = card.hass;
+    const btn = card.shadowRoot.getElementById("courier");
+    assert(btn, "toggle shown");
+    assert(!btn.classList.contains("on"));
+    assert(card.shadowRoot.getElementById("courierlb").textContent.includes("wył"));
+    btn.click();
+    await tick();
+    assert.deepStrictEqual(services[0], ["switch", "toggle", { entity_id: "switch.domofon_automat_dla_kuriera" }]);
+    card.hass = Object.assign({}, card.hass, { states: { "switch.domofon_automat_dla_kuriera": { state: "on" } } });
+    assert(btn.classList.contains("on"));
+    assert(card.shadowRoot.getElementById("courierlb").textContent.includes("wł."));
+    // courier_auto: false hides it
+    card.setConfig({ courier_auto: false });
+    card.hass = card.hass;
+    await tick();
+    assert.strictEqual(card.shadowRoot.getElementById("courier"), null);
+  }
   console.log("quick replies: ok");
   process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });

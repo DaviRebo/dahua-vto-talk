@@ -28,6 +28,7 @@
  *                                         # "Gate message language" select (pl/en/de/es);
  *                                         # own messages can be {pl: ..., en: ...}
  * tts_engine: tts.google_translate_pl_pl  # optional; default: first tts.* entity
+ * courier_auto: false                     # hide the "courier autopilot" toggle
  * mode: toggle | hold                     # default toggle
  * mute_while_talking: false               # mute door audio while you talk
  * entry_id: ...                           # only with several door stations
@@ -43,7 +44,7 @@
  * open, hang up. Other phones/tablets stay quiet.
  */
 
-const CARD_VERSION = "0.3.6";
+const CARD_VERSION = "0.3.7";
 
 // One id per open page: tells "answered here" from "answered on another screen".
 const CLIENT_ID = `c${Math.random().toString(36).slice(2, 10)}`;
@@ -168,6 +169,9 @@ const TEXT = {
     stop: "Zakończ",
     hold: "Przytrzymaj, żeby mówić",
     open: "Otwórz furtkę",
+    courier_on: "Automat: wł.",
+    courier_off: "Automat: wył.",
+    courier_hint: "Automat dla kuriera: sam odpowiada na dzwonek „proszę zostawić paczkę pod drzwiami” (nie otwiera furtki)",
     no_tts: "Brak silnika TTS – dodaj integrację TTS albo ustaw tts_engine w karcie.",
     replies: [
       { key: "courier", name: "Wpuść kuriera", icon: "mdi:package-variant", open_door: true },
@@ -226,6 +230,9 @@ const TEXT = {
     stop: "Stop",
     hold: "Hold to talk",
     open: "Open gate",
+    courier_on: "Autopilot: on",
+    courier_off: "Autopilot: off",
+    courier_hint: "Courier autopilot: answers the bell with \"please leave the parcel at the door\" (never opens the gate)",
     no_tts: "No TTS engine – add a TTS integration or set tts_engine in the card.",
     replies: [
       { key: "courier", name: "Let the courier in", icon: "mdi:package-variant", open_door: true },
@@ -315,6 +322,7 @@ class DahuaVtoTalkCard extends HTMLElement {
       }
     }
     if (first) this._render();
+    this._updateCourier();
     if (!this._config.popup && popupEnabled()) Ringer.maybePreview(ringSettings(hass, this._config));
     if (this._listening) {
       const db = this._previewGainDb();
@@ -485,6 +493,7 @@ class DahuaVtoTalkCard extends HTMLElement {
           transition: transform .1s, background .2s; --mdc-icon-size: 28px; }
         .ctl:active .ic { transform: scale(.93); }
         .ctl.on .ic { background: var(--info-color, #039be5); color: #fff; }
+        .ctl.courier.on .ic { background: #2e7d32; color: #fff; }
         .ctl.green .ic { background: #2e7d32; color: #fff; }
         .ctl.red .ic, .ctl.talking .ic, .ctl.muted .ic { background: #c62828; color: #fff; }
         .ctl.busy .ic { opacity: .65; }
@@ -528,6 +537,7 @@ class DahuaVtoTalkCard extends HTMLElement {
           ${ctl("talk", "", "mdi:microphone", c.mode === "hold" ? t.hold : t.talk)}
           ${ctl("mute", "", "mdi:microphone", t.mic_on)}
           ${c.open_door_entity ? ctl("open", "open", "mdi:lock-open-variant", t.open) : ""}
+          ${this._courierEntity() ? ctl("courier", "courier", "mdi:package-variant-closed", t.courier_off, `title="${t.courier_hint}"`) : ""}
           ${ctl("hangup", "red big", "mdi:phone-hangup", t.hangup)}
         </div>
         ${this._replies().length ? `<div class="replies" id="replies">
@@ -549,6 +559,14 @@ class DahuaVtoTalkCard extends HTMLElement {
     }
     const open = $("open");
     if (open) open.addEventListener("click", () => this._openDoor());
+    const courier = $("courier");
+    if (courier) {
+      courier.addEventListener("click", () => {
+        const id = this._courierEntity();
+        if (id) this._hass.callService("switch", "toggle", { entity_id: id }).catch((e) => { this._error = String((e && e.message) || e); this._render(); });
+      });
+      this._updateCourier();
+    }
     const replies = $("replies");
     if (replies) {
       replies.addEventListener("click", (e) => {
@@ -1267,6 +1285,31 @@ class DahuaVtoTalkCard extends HTMLElement {
       this._error = (e && e.message) || t.no_recording;
       this._render();
     }
+  }
+
+  // the integration's "courier autopilot" switch for this door station (null = hide the toggle)
+  _courierEntity() {
+    if (!this._config || this._config.courier_auto === false || !this._hass) return null;
+    const ents = this._hass.entities || {};
+    return Object.keys(ents).find((e) => {
+      const r = ents[e];
+      return r && r.platform === "dahua_vto_talk" && r.translation_key === "courier_auto" && e.startsWith("switch.")
+        && (!this._config.entry_id || r.config_entry_id === this._config.entry_id);
+    }) || null;
+  }
+
+  _updateCourier() {
+    const el = this.shadowRoot && this.shadowRoot.getElementById("courier");
+    const id = el && this._courierEntity();
+    if (!id) return;
+    const on = !!(this._hass.states[id] && this._hass.states[id].state === "on");
+    if (el.classList.contains("on") === on && el.dataset.ready) return;
+    el.dataset.ready = "1";
+    el.classList.toggle("on", on);
+    const lb = this.shadowRoot.getElementById("courierlb");
+    if (lb) lb.textContent = on ? this._t.courier_on : this._t.courier_off;
+    const ic = el.querySelector("ha-icon");
+    if (ic) ic.setAttribute("icon", on ? "mdi:package-variant-closed-check" : "mdi:package-variant-closed");
   }
 
   // quick_replies: true -> the built-in buttons in the panel language; a list -> your own

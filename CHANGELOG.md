@@ -1,5 +1,11 @@
 # Zmiany
 
+## 0.3.7
+- **Przycisk „Automat” w karcie**: okrągły przycisk obok „Otwórz furtkę” włącza
+  i wyłącza automat dla kuriera (zielony = włączony), także w okienku
+  „Ktoś dzwoni”. Pokazuje się sam, gdy integracja ma ten przełącznik;
+  `courier_auto: false` w karcie go chowa.
+
 ## 0.3.6
 - **Szybkie odpowiedzi w karcie** (`quick_replies`): przyciski, które odtwarzają
   komunikat TTS albo plik w głośniku domofonu, także w okienku „Ktoś dzwoni”.

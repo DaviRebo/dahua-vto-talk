@@ -186,6 +186,10 @@ otwarta. **Furtki nie otwiera** – to celowe, bo dzwonić może każdy. Jeśli 
 zdąży odebrać, automat milczy. W atrybucie `last_answered` widać, kiedy ostatnio
 odpowiedział.
 
+W karcie domofonu jest też okrągły przycisk **Automat** obok „Otwórz furtkę”
+(zielony = włączony) – działa też w okienku „Ktoś dzwoni”. Schowasz go przez
+`courier_auto: false`.
+
 Przełącznik jest po to, żeby włączała go automatyzacja, np. gdy integracja
 paczek (InPost, DPD, 17TRACK…) wie, że kurier jest dziś w drodze, albo gdy nikogo
 nie ma w domu:
