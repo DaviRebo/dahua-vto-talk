@@ -1,5 +1,12 @@
 # Zmiany
 
+## 0.3.5
+- **Karta po aktualizacji ładuje się na nowo**: numer wersji w `const.py`
+  utknął na 0.3.0, więc adres karty (`?v=`) się nie zmieniał i przeglądarki
+  trzymały starą kartę z pamięci, a urządzenie w HA pokazywało wersję 0.3.0.
+  Teraz wszystkie trzy numery (manifest, karta, `const.py`) są równe, a test
+  tego pilnuje. Zgłosił użytkownik z grupy HA Polska – dzięki!
+
 ## 0.3.4
 - **Logowanie HTTP na nowszym oprogramowaniu** (np. VTO2211G-WP-S2, fw 4.800):
   gdy RTSP przyjmuje login, a API HTTP go odrzuca, integracja pokazuje osobny

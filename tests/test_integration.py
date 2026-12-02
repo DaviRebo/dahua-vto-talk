@@ -503,6 +503,9 @@ def test_card_version_matches_manifest():
     manifest = json.loads((root / "manifest.json").read_text())["version"]
     card = (root / "frontend" / "dahua-vto-talk-card.js").read_text()
     assert re.search(r'const CARD_VERSION = "([^"]+)"', card).group(1) == manifest
+    # const.VERSION drives the card URL (?v=) and the device sw_version
+    const = (root / "const.py").read_text()
+    assert re.search(r'^VERSION = "([^"]+)"', const, re.M).group(1) == manifest
 
 
 
