@@ -16,6 +16,18 @@
  *   type: custom:webrtc-camera            # built-in camera view (e.g. a light
  *   url: domofon_sub                      # sub stream via go2rtc / WebRTC)
  * open_door_entity: button.domofon_open_door   # optional
+ * quick_replies: true                     # optional: ready-made Polish/English
+ *                                         # buttons, or your own list:
+ *   - name: Wpuść kuriera                 #   button label
+ *     icon: mdi:package-variant           #   optional
+ *     message: Furtka otwarta, proszę zostawić paczkę pod drzwiami.
+ *     open_door: true                     #   open the gate first (needs open_door_entity)
+ *   - name: Gong                          #   or play any media instead of TTS:
+ *     media: media-source://media_source/local/gong.mp3
+ * reply_language: en                      # optional; default: the integration's
+ *                                         # "Gate message language" select (pl/en/de/es);
+ *                                         # own messages can be {pl: ..., en: ...}
+ * tts_engine: tts.google_translate_pl_pl  # optional; default: first tts.* entity
  * mode: toggle | hold                     # default toggle
  * mute_while_talking: false               # mute door audio while you talk
  * entry_id: ...                           # only with several door stations
@@ -31,7 +43,7 @@
  * open, hang up. Other phones/tablets stay quiet.
  */
 
-const CARD_VERSION = "0.3.5";
+const CARD_VERSION = "0.3.6";
 
 // One id per open page: tells "answered here" from "answered on another screen".
 const CLIENT_ID = `c${Math.random().toString(36).slice(2, 10)}`;
@@ -156,6 +168,13 @@ const TEXT = {
     stop: "Zakończ",
     hold: "Przytrzymaj, żeby mówić",
     open: "Otwórz furtkę",
+    no_tts: "Brak silnika TTS – dodaj integrację TTS albo ustaw tts_engine w karcie.",
+    replies: [
+      { key: "courier", name: "Wpuść kuriera", icon: "mdi:package-variant", open_door: true },
+      { key: "leave", name: "Zostaw pod drzwiami", icon: "mdi:package-down" },
+      { key: "coming", name: "Zaraz schodzę", icon: "mdi:run-fast" },
+    ],
+    tts_no_lang: "Silnik TTS {engine} nie mówi w tym języku ({lang}). Wybierz inny język albo ustaw tts_engine.",
     connecting: "Łączenie z domofonem…",
     listen: "Dźwięk z furtki",
     talking: "Mówisz",
@@ -207,6 +226,13 @@ const TEXT = {
     stop: "Stop",
     hold: "Hold to talk",
     open: "Open gate",
+    no_tts: "No TTS engine – add a TTS integration or set tts_engine in the card.",
+    replies: [
+      { key: "courier", name: "Let the courier in", icon: "mdi:package-variant", open_door: true },
+      { key: "leave", name: "Leave at the door", icon: "mdi:package-down" },
+      { key: "coming", name: "Coming down", icon: "mdi:run-fast" },
+    ],
+    tts_no_lang: "The TTS engine {engine} does not speak this language ({lang}). Pick another language or set tts_engine.",
     connecting: "Connecting to the door…",
     listen: "Door audio",
     talking: "Talking",
@@ -411,6 +437,7 @@ class DahuaVtoTalkCard extends HTMLElement {
     const popup = !!c.popup;
     if (popup) this.setAttribute("popup", "");
     const icon = (name) => `<ha-icon icon="${name}"></ha-icon>`;
+    const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
     const ctl = (id, cls, ic, label, extra = "") =>
       `<button class="ctl ${cls}" id="${id}" ${extra}><span class="ic">${icon(ic)}</span><span class="lb" id="${id}lb">${label}</span></button>`;
     this.shadowRoot.innerHTML = `
@@ -437,6 +464,16 @@ class DahuaVtoTalkCard extends HTMLElement {
         .ringbar[hidden] { display: none; }
         .ringbar .bell { display: inline-flex; animation: shake 1s infinite; }
         .ringbar.call .bell { animation: none; }
+        .replies { padding: 10px 14px 2px; }
+        .rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+        .reply { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 12px 16px;
+          border-radius: 16px; cursor: pointer; font: inherit; font-size: 16px; font-weight: 500; line-height: 1.2; text-align: left;
+          color: var(--primary-text-color); background: var(--secondary-background-color, rgba(127,127,127,.12));
+          border: 1px solid var(--divider-color, rgba(127,127,127,.25)); --mdc-icon-size: 24px; }
+        .reply ha-icon { flex: none; color: var(--primary-color, #03a9f4); }
+        .reply:active { transform: scale(.97); }
+        .reply.busy { opacity: .55; pointer-events: none; }
+        .reply.done { border-color: #2e7d32; box-shadow: 0 0 0 2px rgba(46,125,50,.35) inset; }
         .controls { display: flex; justify-content: center; gap: 12px; padding: 16px 12px 6px; flex-wrap: wrap; }
         .ctl { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0;
           color: var(--primary-text-color); cursor: pointer; font: inherit; font-size: 12px; min-width: 66px;
@@ -493,6 +530,9 @@ class DahuaVtoTalkCard extends HTMLElement {
           ${c.open_door_entity ? ctl("open", "open", "mdi:lock-open-variant", t.open) : ""}
           ${ctl("hangup", "red big", "mdi:phone-hangup", t.hangup)}
         </div>
+        ${this._replies().length ? `<div class="replies" id="replies">
+          <div class="rgrid">${this._replies().map((r, i) =>
+          `<button class="reply" data-reply="${i}">${icon(r.icon || (r.open_door ? "mdi:lock-open-variant" : "mdi:message-text-outline"))}<span>${esc(r.name || r.message || "")}</span></button>`).join("")}</div></div>` : ""}
         <div class="status" id="status"><div class="meter"><div id="lvl"></div></div><span id="stxt">${t.idle}</span></div>
         <div class="summary" id="summary" hidden><span id="sumtxt"></span><button id="playback">${t.playback}</button></div>
       </ha-card>`;
@@ -509,6 +549,13 @@ class DahuaVtoTalkCard extends HTMLElement {
     }
     const open = $("open");
     if (open) open.addEventListener("click", () => this._openDoor());
+    const replies = $("replies");
+    if (replies) {
+      replies.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-reply]");
+        if (b) this._quickReply(Number(b.dataset.reply), b);
+      });
+    }
     const listen = $("listen");
     if (listen) {
       listen.addEventListener("click", () => {
@@ -1222,6 +1269,106 @@ class DahuaVtoTalkCard extends HTMLElement {
     }
   }
 
+  // quick_replies: true -> the built-in buttons in the panel language; a list -> your own
+  _replies() {
+    const q = this._config.quick_replies;
+    if (q === true) return this._t.replies.filter((r) => !r.open_door || this._config.open_door_entity);
+    return Array.isArray(q) ? q.filter((r) => r && (r.message || r.media)) : [];
+  }
+
+  // card option > the integration's "Gate message language" select > panel language
+  _replyLang() {
+    if (this._config.reply_language) return String(this._config.reply_language).toLowerCase();
+    const ents = (this._hass && this._hass.entities) || {};
+    const id = Object.keys(ents).find((e) => {
+      const r = ents[e];
+      return r && r.platform === "dahua_vto_talk" && r.translation_key === "reply_language" && e.startsWith("select.")
+        && (!this._config.entry_id || r.config_entry_id === this._config.entry_id);
+    });
+    const st = id && this._hass.states[id];
+    if (st && st.state && !["unknown", "unavailable"].includes(st.state)) return st.state;
+    return String((this._hass && this._hass.language) || "pl").slice(0, 2);
+  }
+
+  // the text and its language for one reply, in the chosen language when there is one
+  _replyText(r) {
+    const lang = this._replyLang();
+    if (r.key) {
+      const l = REPLY_TEXT[lang] ? lang : "pl";
+      return { text: REPLY_TEXT[l][r.key], language: l };
+    }
+    if (r.message && typeof r.message === "object") {
+      const l = r.message[lang] != null ? lang : Object.keys(r.message)[0];
+      return { text: r.message[l], language: l };
+    }
+    return { text: r.message, language: r.language || null };
+  }
+
+  // supported_languages of the TTS engine (null when HA does not tell)
+  _engineLangs(engine) {
+    this._engineCache = this._engineCache || {};
+    if (!this._engineCache[engine]) {
+      this._engineCache[engine] = this._hass.callWS({ type: "tts/engine/get", engine_id: engine })
+        .then((r) => (r && r.provider && Array.isArray(r.provider.supported_languages) ? r.provider.supported_languages : null))
+        .catch(() => null);
+    }
+    return this._engineCache[engine];
+  }
+
+  // "uk" -> the engine's own code for it ("uk", "uk-UA", "uk_UA"); null if it has none
+  static _matchLang(wanted, supported) {
+    const w = wanted.toLowerCase();
+    return supported.find((l) => l.toLowerCase() === w)
+      || supported.find((l) => l.toLowerCase().replace("_", "-").startsWith(w + "-")) || null;
+  }
+
+  _ttsEngine() {
+    if (this._config.tts_engine) return this._config.tts_engine;
+    const ids = Object.keys((this._hass && this._hass.states) || {}).filter((id) => id.startsWith("tts."));
+    return ids.find((id) => id.includes("_pl")) || ids[0] || null;
+  }
+
+  async _quickReply(index, button) {
+    const r = this._replies()[index];
+    if (!r) return;
+    let media = r.media;
+    if (!media) {
+      const engine = this._ttsEngine();
+      if (!engine) { this._error = this._t.no_tts; this._render(); return; }
+      const { text, language } = this._replyText(r);
+      let code = language;
+      if (language) {
+        const langs = await this._engineLangs(engine);
+        if (langs) {
+          code = this.constructor._matchLang(language, langs);
+          // the panel's own language: let the engine use its default voice
+          if (!code && language === String(this._hass.language || "").slice(0, 2)) code = null;
+          else if (!code) {
+            this._error = this._t.tts_no_lang.replace("{engine}", engine).replace("{lang}", language.toUpperCase());
+            this._render();
+            return;
+          }
+        }
+      }
+      media = `media-source://tts/${engine}?message=${encodeURIComponent(text)}`
+        + (code ? `&language=${encodeURIComponent(code)}` : "");
+    }
+    if (button) button.classList.add("busy");
+    try {
+      if (r.open_door) await this._openDoor();
+      await this._hass.callService("dahua_vto_talk", "play_media", Object.assign(
+        { media_content_id: media },
+        this._config.entry_id ? { config_entry_id: this._config.entry_id } : {},
+      ));
+      if (button) { button.classList.add("done"); setTimeout(() => button.classList.remove("done"), 2000); }
+    } catch (e) {
+      this._error = `${r.name || ""}: ${(e && e.message) || e}`;
+      this._render();
+    } finally {
+      if (button) button.classList.remove("busy");
+    }
+  }
+
   async _openDoor() {
     const entity = this._config.open_door_entity;
     if (!entity) return;
@@ -1235,6 +1382,19 @@ class DahuaVtoTalkCard extends HTMLElement {
     }
   }
 }
+
+// What the built-in quick replies say at the gate, per language (TTS language code).
+const REPLY_TEXT = {
+  pl: { label: "PL", courier: "Furtka otwarta. Proszę zostawić paczkę pod drzwiami. Dziękuję!",
+        leave: "Proszę zostawić paczkę pod drzwiami. Dziękuję!", coming: "Dzień dobry, zaraz schodzę." },
+  en: { label: "EN", courier: "The gate is open. Please leave the parcel at the door. Thank you!",
+        leave: "Please leave the parcel at the door. Thank you!", coming: "Hello, I'll be right there." },
+  de: { label: "DE", courier: "Das Tor ist offen. Bitte legen Sie das Paket vor die Tür. Danke!",
+        leave: "Bitte legen Sie das Paket vor die Tür. Danke!", coming: "Guten Tag, ich komme sofort." },
+  es: { label: "ES", courier: "La puerta está abierta. Por favor, deje el paquete en la puerta. ¡Gracias!",
+        leave: "Por favor, deje el paquete en la puerta. ¡Gracias!", coming: "Hola, ya voy." },
+};
+
 
 const CARD_TAG = "dahua-vto-talk-card";
 

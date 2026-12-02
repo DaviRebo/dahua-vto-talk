@@ -124,6 +124,9 @@
     "switch": {
       "keep_codec": {
         "name": "Keep G.711A codec"
+      },
+      "courier_auto": {
+        "name": "Courier autopilot"
       }
     },
     "number": {
@@ -147,6 +150,15 @@
           "drop": "Drops",
           "harp": "Harp",
           "off": "Off"
+        }
+      },
+      "reply_language": {
+        "name": "Gate message language",
+        "state": {
+          "pl": "Polish",
+          "en": "English",
+          "de": "German",
+          "es": "Spanish"
         }
       }
     }

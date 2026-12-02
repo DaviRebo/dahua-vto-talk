@@ -1,5 +1,26 @@
 # Zmiany
 
+## 0.3.6
+- **Szybkie odpowiedzi w karcie** (`quick_replies`): przyciski, które odtwarzają
+  komunikat TTS albo plik w głośniku domofonu, także w okienku „Ktoś dzwoni”.
+  `quick_replies: true` daje gotowe „Wpuść kuriera” (otwiera furtkę i prosi o
+  zostawienie paczki), „Zostaw pod drzwiami” i „Zaraz schodzę”; można też podać
+  własną listę. Silnik TTS karta wybiera sama albo z `tts_engine`. Pomysł
+  użytkownika z grupy HA Polska.
+- **Język komunikatów w integracji**: nowa encja „Język komunikatów przy furtce”
+  (polski, angielski, niemiecki, hiszpański) – do wyciągnięcia na techniczny
+  dashboard; karta nie ma wyboru języka. Karta sprawdza, czy silnik TTS zna
+  wybrany język; jeśli nie, furtka się nie otwiera i karta mówi dlaczego.
+  Własne komunikaty mogą mieć tekst w kilku językach; `reply_language` w karcie
+  nadpisuje wybór dla jednej karty.
+- Duże przyciski komunikatów, wygodne na tablecie.
+- **Automat dla kuriera**: nowy przełącznik – gdy włączony, integracja sama
+  odpowiada na dzwonek komunikatem „proszę zostawić paczkę pod drzwiami”
+  (w języku z encji języka), bez otwartej karty. Do włączania automatyzacją,
+  np. gdy integracja paczek wie o dostawie. Nigdy nie otwiera furtki; milczy,
+  jeśli ktoś zdążył odebrać.
+- Bez `quick_replies` karta wygląda i działa jak dotąd.
+
 ## 0.3.5
 - **Karta po aktualizacji ładuje się na nowo**: numer wersji w `const.py`
   utknął na 0.3.0, więc adres karty (`?v=`) się nie zmieniał i przeglądarki

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+from urllib.parse import quote
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -19,6 +20,8 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    COURIER_AUTO_DELAY,
+    COURIER_AUTO_TEXT,
     CONF_CANCEL_CALL_ENTITY,
     CONF_CHANNEL,
     CONF_FIX_SUB_STREAM,
@@ -143,6 +146,9 @@ class VtoTalkDevice:
         self.talk_gain_db = DEFAULT_TALK_GAIN_DB  # the number entity restores it
         self.preview_gain_db = 0.0  # applied by the card in the browser
         self.ringtone = "dingdong"  # select entity restores it; the card plays it
+        self.reply_language = "pl"  # select entity restores it; the card's quick replies use it
+        self.courier_auto = False  # switch: answer every ring with "leave the parcel at the door"
+        self.courier_auto_last: str | None = None
         self.ring_volume = 60.0
 
         # call popup: idle -> ringing -> answered -> idle
@@ -538,6 +544,54 @@ class VtoTalkDevice:
         pcm = await _decode_media(self.hass, media_content_id)
         await self.play_pcm(pcm, 8000, "media")
 
+    def _courier_engine(self, language: str) -> tuple[str | None, str | None]:
+        """A TTS engine and its code for `language` ("pl" -> "pl_PL"); prefers one that speaks it."""
+        from homeassistant.components import tts  # noqa: PLC0415
+
+        def match(engine: str) -> str | None:
+            inst = tts.get_engine_instance(self.hass, engine)
+            langs = list(getattr(inst, "supported_languages", None) or [])
+            for code in langs:
+                if code.lower() == language:
+                    return code
+            for code in langs:
+                if code.lower().replace("_", "-").startswith(language + "-"):
+                    return code
+            return None
+
+        default = tts.async_resolve_engine(self.hass, None)
+        engines = sorted(e for e in self.hass.states.async_entity_ids("tts"))
+        engines.sort(key=lambda e: f"_{language}" not in e)
+        if default and default not in engines:
+            engines.append(default)  # e.g. a legacy provider without an entity
+        for engine in engines:
+            code = match(engine)
+            if code:
+                return engine, code
+        return (default, None) if default else (None, None)
+
+    async def _courier_auto_reply(self) -> None:
+        """Someone rang while the courier autopilot is on: ask them to leave the parcel."""
+        await asyncio.sleep(COURIER_AUTO_DELAY)
+        if self.call_state != CALL_RINGING or not self.courier_auto:
+            return  # somebody answered (or switched it off) in the meantime
+        language = self.reply_language if self.reply_language in COURIER_AUTO_TEXT else "pl"
+        engine, code = self._courier_engine(language)
+        if engine is None:
+            _LOGGER.warning("%s: courier autopilot is on, but Home Assistant has no TTS engine", self.host)
+            return
+        if code is None and not (self.hass.config.language or "").startswith(language):
+            _LOGGER.warning("%s: courier autopilot: no TTS engine speaks %s, using %s's default voice", self.host, language, engine)
+        media = f"media-source://tts/{engine}?message={quote(COURIER_AUTO_TEXT[language])}" + (f"&language={code}" if code else "")
+        try:
+            await self.play_media(media)
+        except HomeAssistantError as err:
+            _LOGGER.warning("%s: courier autopilot could not speak: %s", self.host, err)
+            return
+        self.courier_auto_last = dt_util.utcnow().isoformat()
+        _LOGGER.info("%s: courier autopilot answered the ring (%s, %s)", self.host, engine, language)
+        self._refresh()
+
     def set_talk_gain(self, gain_db: float) -> None:
         self.talk_gain_db = float(gain_db)
         if self._active is not None and self._active.client == "card":
@@ -603,6 +657,8 @@ class VtoTalkDevice:
             return  # already talking: a second press does not pop up again
         _LOGGER.info("%s: ringing (%s)", self.host, source)
         self._set_call(CALL_RINGING, source=source)
+        if self.courier_auto:
+            self.hass.async_create_background_task(self._courier_auto_reply(), "dahua_vto_talk courier autopilot")
 
     @callback
     def call_action(self, action: str, client: str | None = None) -> None:

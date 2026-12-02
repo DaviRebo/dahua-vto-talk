@@ -516,3 +516,57 @@ async def test_config_flow_http_refused_but_rtsp_ok(hass: HomeAssistant, vto: Fa
     result = await hass.config_entries.flow.async_configure(result["flow_id"], entry_data(vto))
     assert result["type"] is FlowResultType.FORM
     assert result["errors"] == {"base": "http_auth"}
+
+
+async def test_reply_language_select(hass: HomeAssistant, vto: FakeVto) -> None:
+    """The quick replies' language lives in the integration, for a technical dashboard."""
+    hass.config.language = "en"
+    entry = await setup_entry(hass, vto)
+    sel = entity(hass, "select", "reply_language")
+    state = hass.states.get(sel)
+    assert state.state == "en"  # follows the HA language on first start
+    assert state.attributes["options"] == ["pl", "en", "de", "es"]
+    await hass.services.async_call("select", "select_option", {"entity_id": sel, "option": "de"}, blocking=True)
+    assert hass.states.get(sel).state == "de"
+    assert entry.runtime_data.reply_language == "de"
+
+
+async def test_courier_autopilot(hass: HomeAssistant, vto: FakeVto, monkeypatch) -> None:
+    """Switch on: a ring is answered with "leave the parcel at the door"; never opens the gate."""
+    from custom_components.dahua_vto_talk import device as dev  # noqa: PLC0415
+
+    monkeypatch.setattr(dev, "COURIER_AUTO_DELAY", 0)
+    hass.config.language = "pl"  # the message language follows the select, which starts at the HA language
+    entry = await setup_entry(hass, vto)
+    device = entry.runtime_data
+    played: list[str] = []
+
+    async def fake_play(media: str) -> None:
+        played.append(media)
+
+    monkeypatch.setattr(device, "play_media", fake_play)
+    monkeypatch.setattr(device, "_courier_engine", lambda lang: ("tts.google_translate_pl_pl", "pl"))
+
+    # off: a ring stays a ring
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert played == []
+    await hass.services.async_call(DOMAIN, "dismiss", {}, blocking=True)
+
+    sw = entity(hass, "switch", "courier_auto")
+    await hass.services.async_call("switch", "turn_on", {"entity_id": sw}, blocking=True)
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(played) == 1
+    assert played[0].startswith("media-source://tts/tts.google_translate_pl_pl?message=")
+    assert played[0].endswith("&language=pl")
+    assert "paczk" in __import__("urllib.parse").parse.unquote(played[0])
+    assert hass.states.get(sw).attributes["last_answered"]
+    await hass.services.async_call(DOMAIN, "dismiss", {}, blocking=True)
+
+    # someone answered before the message: stay quiet
+    monkeypatch.setattr(dev, "COURIER_AUTO_DELAY", 0.2)
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    device.call_action("answer", "tablet")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(played) == 1

@@ -125,6 +125,97 @@ domofon nie szumiał w tle), **Mów**, **Otwórz furtkę**, pasek poziomu mikrof
 status (`Mówisz • PCMA/8000 • pakiety: …`). Gdy ktoś dzwoni, karta pokazuje
 „Ktoś dzwoni do furtki” i przyciski **Odbierz / Odrzuć** (patrz niżej).
 
+### Szybkie odpowiedzi: „Wpuść kuriera” i inne komunikaty przy furtce
+
+Pod przyciskami karty mogą być gotowe komunikaty odtwarzane w głośniku domofonu
+przez TTS. Działają też w okienku „Ktoś dzwoni”, więc kurierowi odpowiadasz
+jednym kliknięciem, bez mówienia.
+
+```yaml
+quick_replies: true        # trzy gotowe przyciski po polsku
+```
+
+Gotowe przyciski to **Wpuść kuriera** (otwiera furtkę i mówi, żeby zostawić
+paczkę pod drzwiami – pokazuje się tylko z `open_door_entity`), **Zostaw pod
+drzwiami** i **Zaraz schodzę**. Karta sama bierze silnik TTS z HA (najpierw
+polski, np. `tts.google_translate_pl_pl`); inny wskażesz przez `tts_engine`.
+
+Język komunikatów ustawiasz w integracji, nie w karcie: encja
+**„Język komunikatów przy furtce”** (`select`, polski / angielski / niemiecki /
+hiszpański) w urządzeniu domofonu. Możesz ją wrzucić na osobny, techniczny
+dashboard. Na start bierze język HA. Karta pyta silnik TTS, czy zna ten język;
+jeśli nie, furtka się nie otwiera, a karta mówi dlaczego. Pojedyncza karta może
+mieć własny język: `reply_language: en`.
+
+Własne przyciski:
+
+```yaml
+tts_engine: tts.google_translate_pl_pl
+quick_replies:
+  - name: Wpuść kuriera
+    icon: mdi:package-variant
+    open_door: true          # najpierw otwórz furtkę
+    message: Furtka otwarta, proszę zostawić paczkę pod drzwiami. Dziękuję!
+  - name: Nikogo nie ma
+    message:                 # tekst w kilku językach – gra ten z wybranego języka
+      pl: Nikogo nie ma w domu, proszę zostawić awizo.
+      en: Nobody is home, please leave a notice.
+  - name: Gong
+    media: media-source://media_source/local/gong.mp3   # zamiast TTS dowolny plik
+```
+
+To samo w automatyzacji, np. przycisk w powiadomieniu o dzwonku (pomysł
+użytkownika z grupy HA Polska):
+
+```yaml
+actions:
+  - action: button.press
+    target: { entity_id: button.domofon_open_door }
+  - action: dahua_vto_talk.play_media
+    data:
+      media_content_id: "media-source://tts/tts.google_translate_pl_pl?message=Furtka otwarta, proszę zostawić paczkę pod drzwiami."
+```
+
+### Automat dla kuriera (bez nikogo w domu)
+
+Przełącznik **„Automat dla kuriera”** w urządzeniu domofonu: gdy jest włączony,
+każde zadzwonienie integracja sama obsługuje – po 2 sekundach mówi w głośniku
+„Dzień dobry. Proszę zostawić paczkę pod drzwiami. Dziękuję!” (w języku z encji
+„Język komunikatów przy furtce”). Działa w HA, więc żadna karta nie musi być
+otwarta. **Furtki nie otwiera** – to celowe, bo dzwonić może każdy. Jeśli ktoś
+zdąży odebrać, automat milczy. W atrybucie `last_answered` widać, kiedy ostatnio
+odpowiedział.
+
+Przełącznik jest po to, żeby włączała go automatyzacja, np. gdy integracja
+paczek (InPost, DPD, 17TRACK…) wie, że kurier jest dziś w drodze, albo gdy nikogo
+nie ma w domu:
+
+```yaml
+alias: Kurier w drodze – włącz automat przy furtce
+triggers:
+  - trigger: state
+    entity_id: sensor.paczki_w_doreczeniu      # Twoja encja z integracji paczek
+    to: ~
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.paczki_w_doreczeniu
+    above: 0
+actions:
+  - action: switch.turn_on
+    target: { entity_id: switch.domofon_automat_dla_kuriera }
+---
+alias: Wieczorem wyłącz automat dla kuriera
+triggers:
+  - trigger: time
+    at: "20:00:00"
+actions:
+  - action: switch.turn_off
+    target: { entity_id: switch.domofon_automat_dla_kuriera }
+```
+
+Nazwy encji sprawdź u siebie. Komunikat czyta silnik TTS z HA (najpierw ten,
+który mówi w wybranym języku).
+
 ### Osobny widok „Domofon” + przycisk na ekranie głównym
 
 Dashboard → Edytuj → ⋮ → Edytor kodu, dopisz widok (`panel: true` = karta na
@@ -371,6 +462,7 @@ pip install pytest-homeassistant-custom-component pytest-timeout
 pytest tests                                   # testy integracji, w tym atrapa VTO
 GO2RTC_BIN=/ścieżka/go2rtc pytest tests        # + porównanie z prawdziwym go2rtc
 npm i jsdom && node tests/js/card.test.js      # karta: resampler, przyciski, kamera
+node tests/js/quick_replies.test.js             # szybkie odpowiedzi (TTS, furtka)
 ```
 
 ## Autorzy

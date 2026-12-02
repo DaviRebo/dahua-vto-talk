@@ -124,6 +124,9 @@
     "switch": {
       "keep_codec": {
         "name": "Pilnuj kodeka G.711A"
+      },
+      "courier_auto": {
+        "name": "Automat dla kuriera"
       }
     },
     "number": {
@@ -147,6 +150,15 @@
           "drop": "Krople",
           "harp": "Harfa",
           "off": "Wyłączony"
+        }
+      },
+      "reply_language": {
+        "name": "Język komunikatów przy furtce",
+        "state": {
+          "pl": "Polski",
+          "en": "Angielski",
+          "de": "Niemiecki",
+          "es": "Hiszpański"
         }
       }
     }

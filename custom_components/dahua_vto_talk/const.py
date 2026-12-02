@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "dahua_vto_talk"
-VERSION = "0.3.5"
+VERSION = "0.3.6"
 
 CONF_RTSP_PORT = "rtsp_port"
 CONF_HTTP_PORT = "http_port"
@@ -32,6 +32,19 @@ CALL_STATES = [CALL_IDLE, CALL_RINGING, CALL_ANSWERED]
 
 # ringtones played by the card on the devices that show the call popup
 RINGTONES = ["dingdong", "bells", "marimba", "drop", "harp", "off"]
+
+# language of the card's quick replies spoken at the gate (TTS language codes)
+REPLY_LANGUAGES = ["pl", "en", "de", "es"]
+
+# what the "courier autopilot" switch says at the gate when someone rings
+COURIER_AUTO_TEXT = {
+    "pl": "Dzień dobry. Proszę zostawić paczkę pod drzwiami. Dziękuję!",
+    "en": "Hello. Please leave the parcel at the door. Thank you!",
+    "de": "Guten Tag. Bitte legen Sie das Paket vor die Tür. Danke!",
+    "es": "Hola. Por favor, deje el paquete en la puerta. ¡Gracias!",
+}
+# seconds between the ring and the message: let the courier step back from the button
+COURIER_AUTO_DELAY = 2.0
 DEFAULT_RINGTONE = "dingdong"
 DEFAULT_RING_VOLUME = 60
 
