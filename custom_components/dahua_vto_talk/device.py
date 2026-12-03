@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     COURIER_AUTO_DELAY,
+    CONF_NO_HTTP_API,
     rtsp_login,
     COURIER_AUTO_TEXT,
     CONF_CANCEL_CALL_ENTITY,
@@ -144,6 +145,7 @@ class VtoTalkDevice:
             self.http_port,
             self.username,
             self.password,
+            disabled=bool(data.get(CONF_NO_HTTP_API)),
         )
         self.keep_codec = True  # the switch entity restores the user's choice
         self.talk_gain_db = DEFAULT_TALK_GAIN_DB  # the number entity restores it
@@ -223,7 +225,7 @@ class VtoTalkDevice:
     # --------------------------------------------------------------- codec
 
     async def _watchdog(self, _now=None) -> None:
-        if not self.keep_codec or self.restore_codec or self._active is not None or self._lock.locked():
+        if self.http.disabled or not self.keep_codec or self.restore_codec or self._active is not None or self._lock.locked():
             return
         try:
             await self.ensure_codec()
@@ -410,8 +412,10 @@ class VtoTalkDevice:
     async def _open(self, client: str, packet_bytes: int | None, zero_timestamp: bool | None) -> TalkHandle:
         await self._press_cancel_call()
         session: BackchannelSession | None = None
+        # without the HTTP API the codec is whatever is set on the door station
+        force_codec = self.force_codec and not self.http.disabled
         for attempt in range(3):
-            if self.force_codec:
+            if force_codec:
                 try:
                     await self.ensure_codec()
                 except DahuaHttpError as err:
@@ -421,7 +425,7 @@ class VtoTalkDevice:
                 session.zero_timestamp = zero_timestamp
             back = await session.open()
             self.backchannel_format = back.describe()
-            if back.encoding in G711 or not self.force_codec or attempt == 2:
+            if back.encoding in G711 or not force_codec or attempt == 2:
                 break
             # The VTO still offers L16: it can lag behind setConfig. Try again.
             _LOGGER.debug("Talk track is %s, retrying after setting the codec again", back.describe())

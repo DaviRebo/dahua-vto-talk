@@ -587,6 +587,44 @@ async def test_old_entries_without_onvif_fields_keep_working(hass: HomeAssistant
     assert vto.talks and len(vto.talks[-1].packets) > 0
 
 
+async def test_without_http_api(hass: HomeAssistant, vto: FakeVto, tmp_path) -> None:
+    """Firmware that refuses the HTTP API: talking only, not one HTTP request."""
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    vto.http_password = "the-api-never-takes-it"
+    vto.compression, vto.frequency = "G.711A", 8000  # set by hand on the door station
+    data = entry_data(vto)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], data)
+    assert result["errors"] == {"base": "http_auth"}
+    before = vto.http_401s
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {**data, "no_http_api": True})
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result.get("errors")
+    assert result["data"]["no_http_api"] is True
+    await hass.async_block_till_done()
+    device = hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+    assert device.http.disabled
+    await device._watchdog()  # noqa: SLF001 - does nothing without the API
+    await hass.services.async_call(DOMAIN, "play_test_tone", {"seconds": 0.5}, blocking=True)
+    assert vto.talks and len(vto.talks[-1].packets) > 0
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    from homeassistant.helpers import entity_registry as er  # noqa: PLC0415
+
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    ring_id = next(e.entity_id for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
+                   if e.translation_key == "last_ring")
+    last = hass.states.get(ring_id)
+    assert last.attributes["outcome"] == "missed" and last.attributes["image"] is None
+    assert vto.http_401s == before and vto.snapshots == 0  # never asked the API
+
+
+async def test_old_entries_keep_the_http_api(hass: HomeAssistant, vto: FakeVto) -> None:
+    entry = await setup_entry(hass, vto)
+    assert "no_http_api" not in entry.data
+    assert not entry.runtime_data.http.disabled
+    assert await entry.runtime_data.http.get_config("Encode")
+
+
 async def test_reply_language_select(hass: HomeAssistant, vto: FakeVto) -> None:
     """The quick replies' language lives in the integration, for a technical dashboard."""
     hass.config.language = "en"

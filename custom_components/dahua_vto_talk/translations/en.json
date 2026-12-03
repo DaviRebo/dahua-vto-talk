@@ -10,13 +10,15 @@
           "password": "Password",
           "onvif_username": "Separate login for talking (ONVIF user)",
           "onvif_password": "Password of that ONVIF user",
+          "no_http_api": "Without the HTTP API (talking only)",
           "rtsp_port": "RTSP port",
           "http_port": "HTTP port",
           "channel": "Channel"
         },
         "data_description": {
           "onvif_username": "Leave empty when the same login works everywhere. Fill it in when the door station keeps a separate \"ONVIF users\" list with another password, e.g. newer firmware 4.800: put the web page account above and the ONVIF account here.",
-          "onvif_password": "Only together with the separate ONVIF login."
+          "onvif_password": "Only together with the separate ONVIF login.",
+          "no_http_api": "Tick only when the door station refuses the HTTP API login while talking works. The integration then does not set the audio itself or take pictures for the history – set the audio codec to G.711A, 8000 Hz on the door station's web page once."
         }
       },
       "reconfigure": {
@@ -27,13 +29,15 @@
           "password": "Password",
           "onvif_username": "Separate login for talking (ONVIF user)",
           "onvif_password": "Password of that ONVIF user",
+          "no_http_api": "Without the HTTP API (talking only)",
           "rtsp_port": "RTSP port",
           "http_port": "HTTP port",
           "channel": "Channel"
         },
         "data_description": {
           "onvif_username": "Leave empty when the same login works everywhere. Fill it in when the door station keeps a separate \"ONVIF users\" list with another password, e.g. newer firmware 4.800: put the web page account above and the ONVIF account here.",
-          "onvif_password": "Only together with the separate ONVIF login."
+          "onvif_password": "Only together with the separate ONVIF login.",
+          "no_http_api": "Tick only when the door station refuses the HTTP API login while talking works. The integration then does not set the audio itself or take pictures for the history – set the audio codec to G.711A, 8000 Hz on the door station's web page once."
         }
       }
     },
@@ -42,7 +46,7 @@
       "invalid_auth": "The door station refused the user name or password.",
       "no_backchannel": "The door station did not offer an ONVIF talk track (backchannel).",
       "onvif_auth": "The door station accepts this login for the picture, but the talk channel (ONVIF) has its own user list. Enter a separate ONVIF user and password below (Device settings → ONVIF users on the door station's web page), or add a user there with exactly the same name and password.",
-      "http_auth": "Talking works (RTSP accepted the login), but the door station refused the login to the HTTP API that the integration uses for the audio settings. On the door station's web page check: 1. authentication mode set to Compatibility mode, not Security mode (Network → Basic services or System → Security), 2. MD5 selected in the authentication algorithms, 3. the CGI service enabled (System → Security → System service). Then restart the door station. Above, use the web page account (usually admin).",
+      "http_auth": "Talking works (RTSP accepted the login), but the door station refused the login to the HTTP API that the integration uses for the audio settings. On the door station's web page check: 1. authentication mode set to Compatibility mode, not Security mode (Network → Basic services or System → Security), 2. MD5 selected in the authentication algorithms, 3. the CGI service enabled (System → Security → System service). Then restart the door station. Above, use the web page account (usually admin). If nothing helps, tick \"Without the HTTP API (talking only)\" below and set the audio codec to G.711A on the door station's web page.",
       "invalid_onvif_auth": "The door station refused the separate ONVIF login. Check the name and password in the ONVIF users list on the door station's web page."
     },
     "abort": {

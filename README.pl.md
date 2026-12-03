@@ -90,6 +90,11 @@ mikrofon → AudioWorklet  ──►  websocket (binarnie, jak Assist) ──►
    domofon ma na swojej stronie osobną listę „Użytkownicy ONVIF” z innym hasłem
    (np. nowsze firmware 4.800) i integracja pokaże błąd o kanale ONVIF: wyżej
    wpisz konto ze strony www, tu konto z listy ONVIF.
+
+   **Bez API HTTP (tylko rozmowa)**: zostaw odznaczone. Zaznacz tylko wtedy,
+   gdy domofon odrzuca logowanie do API HTTP, a rozmowa działa. Wtedy na
+   stronie domofonu ustaw raz kodek dźwięku na G.711A, 8000 Hz. Integracja nie
+   będzie go pilnować i nie zrobi zdjęć do historii dzwonków.
 2. **W integracji Dahua (rroller)** → urządzenie Domofon → Konfiguruj: włącz
    **„Don't open the two-way audio channel when streaming”**. Dzięki temu podgląd
    kamery nie zajmuje kanału mówienia. (Wbudowany przycisk mówienia z Labs zniknie

@@ -146,7 +146,7 @@ class RingExtras:
         return f"/media/{root[0]}/{DOMAIN}/{self._folder}/{name}"
 
     async def _take_snapshot(self, when: datetime) -> str | None:
-        if not self.snapshots or self._media_root() is None:
+        if not self.snapshots or self.device.http.disabled or self._media_root() is None:
             return None
         try:
             async with asyncio.timeout(SNAPSHOT_TIMEOUT):

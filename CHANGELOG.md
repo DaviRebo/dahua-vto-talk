@@ -1,5 +1,20 @@
 # Zmiany
 
+## 0.4.3
+- **„Bez API HTTP (tylko rozmowa)”** – nowa, opcjonalna opcja przy dodawaniu i
+  w „Skonfiguruj ponownie”, domyślnie wyłączona. Dla domofonów, które
+  odrzucają logowanie do API HTTP, choć rozmowa działa (np. niektóre na
+  firmware 4.800). Integracja nie wysyła wtedy do domofonu ani jednego
+  zapytania HTTP: rozmowa, okienko, szybkie odpowiedzi i automat działają,
+  a kodek ustawia się raz ręcznie na stronie domofonu (G.711A, 8000 Hz).
+  Bez zdjęć w historii dzwonków. Istniejące instalacje działają bez zmian.
+- Jaśniejszy komunikat, gdy domofon odrzuci logowanie do API HTTP: co
+  sprawdzić (tryb autoryzacji, MD5, CGI) i jak dodać bez API.
+
+**English:** optional "Without the HTTP API (talking only)" setting for door
+stations that refuse the HTTP API login while talking works; clearer hint
+when the HTTP login is refused. Off by default, existing setups unchanged.
+
 ## 0.4.2
 - **Osobny login do rozmowy (użytkownik ONVIF)** – dwa nowe, opcjonalne pola
   przy dodawaniu i w „Skonfiguruj ponownie”. Dla domofonów, które trzymają

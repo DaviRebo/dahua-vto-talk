@@ -17,6 +17,7 @@ from .const import (
     CONF_ANNOUNCE_MESSAGE,
     CONF_ANNOUNCE_PLAYERS,
     CONF_CANCEL_CALL_ENTITY,
+    CONF_NO_HTTP_API,
     CONF_NOTIFY_SERVICES,
     CONF_ONVIF_PASSWORD,
     CONF_ONVIF_USERNAME,
@@ -66,6 +67,7 @@ def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_ONVIF_PASSWORD, description={"suggested_value": defaults.get(CONF_ONVIF_PASSWORD) or None}
             ): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
+            vol.Optional(CONF_NO_HTTP_API, default=bool(defaults.get(CONF_NO_HTTP_API, False))): bool,
             vol.Required(CONF_RTSP_PORT, default=defaults.get(CONF_RTSP_PORT, DEFAULT_RTSP_PORT)): vol.All(
                 vol.Coerce(int), vol.Range(min=1, max=65535)
             ),
@@ -82,6 +84,7 @@ def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
 def _clean(data: dict[str, Any]) -> dict[str, Any]:
     """Empty ONVIF fields are stored as "" (= use the main login)."""
     data = dict(data)
+    data[CONF_NO_HTTP_API] = bool(data.get(CONF_NO_HTTP_API, False))
     data[CONF_ONVIF_USERNAME] = (data.get(CONF_ONVIF_USERNAME) or "").strip()
     data[CONF_ONVIF_PASSWORD] = data.get(CONF_ONVIF_PASSWORD) or "" if data[CONF_ONVIF_USERNAME] else ""
     return data
@@ -131,6 +134,9 @@ async def validate(hass, data: dict[str, Any]) -> tuple[dict[str, str], dict[str
         errors["base"] = "no_backchannel"
         return errors, info
     info["backchannel"] = back.describe()
+    if data.get(CONF_NO_HTTP_API):
+        _LOGGER.info("%s added without the HTTP API: talking only, codec set on the door station", data[CONF_HOST])
+        return errors, info
 
     http = DahuaHttp(
         async_get_clientsession(hass, verify_ssl=False),

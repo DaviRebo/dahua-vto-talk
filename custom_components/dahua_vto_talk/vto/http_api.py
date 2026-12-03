@@ -58,7 +58,11 @@ class DahuaHttp:
         password: str,
         *,
         https: bool = False,
+        disabled: bool = False,
     ) -> None:
+        # turned off in the integration's settings: every call fails at once,
+        # without a single request to the door station
+        self.disabled = disabled
         self._session = session
         self._base = f"{'https' if https else 'http'}://{host}:{port}"
         self._username = username
@@ -70,6 +74,8 @@ class DahuaHttp:
         self._lock = asyncio.Lock()
 
     async def _request(self, method: str, path: str, *, binary: bool = False, **kwargs) -> tuple[int, str | bytes]:
+        if self.disabled:
+            raise DahuaHttpError("the HTTP API is turned off in the integration's settings")
         url = self._base + path
         base_headers = {k: v for k, v in (kwargs.pop("headers", {}) or {}).items() if k != "Authorization"}
         tried: list[str] = []  # algorithms refused in this request

@@ -10,13 +10,15 @@
           "password": "Hasło",
           "onvif_username": "Osobny login do rozmowy (użytkownik ONVIF)",
           "onvif_password": "Hasło tego użytkownika ONVIF",
+          "no_http_api": "Bez API HTTP (tylko rozmowa)",
           "rtsp_port": "Port RTSP",
           "http_port": "Port HTTP",
           "channel": "Kanał"
         },
         "data_description": {
           "onvif_username": "Zostaw puste, jeśli ten sam login działa wszędzie. Wypełnij, gdy domofon ma osobną listę „Użytkownicy ONVIF” z innym hasłem, np. nowsze firmware 4.800: wyżej wpisz konto ze strony www, tu konto ONVIF.",
-          "onvif_password": "Tylko razem z osobnym loginem ONVIF."
+          "onvif_password": "Tylko razem z osobnym loginem ONVIF.",
+          "no_http_api": "Zaznacz tylko wtedy, gdy domofon odrzuca logowanie do API HTTP, a rozmowa działa. Integracja nie będzie wtedy sama ustawiać dźwięku ani robić zdjęć do historii – na stronie domofonu ustaw raz kodek dźwięku na G.711A, 8000 Hz."
         }
       },
       "reconfigure": {
@@ -27,13 +29,15 @@
           "password": "Hasło",
           "onvif_username": "Osobny login do rozmowy (użytkownik ONVIF)",
           "onvif_password": "Hasło tego użytkownika ONVIF",
+          "no_http_api": "Bez API HTTP (tylko rozmowa)",
           "rtsp_port": "Port RTSP",
           "http_port": "Port HTTP",
           "channel": "Kanał"
         },
         "data_description": {
           "onvif_username": "Zostaw puste, jeśli ten sam login działa wszędzie. Wypełnij, gdy domofon ma osobną listę „Użytkownicy ONVIF” z innym hasłem, np. nowsze firmware 4.800: wyżej wpisz konto ze strony www, tu konto ONVIF.",
-          "onvif_password": "Tylko razem z osobnym loginem ONVIF."
+          "onvif_password": "Tylko razem z osobnym loginem ONVIF.",
+          "no_http_api": "Zaznacz tylko wtedy, gdy domofon odrzuca logowanie do API HTTP, a rozmowa działa. Integracja nie będzie wtedy sama ustawiać dźwięku ani robić zdjęć do historii – na stronie domofonu ustaw raz kodek dźwięku na G.711A, 8000 Hz."
         }
       }
     },
@@ -42,7 +46,7 @@
       "invalid_auth": "Domofon odrzucił login lub hasło.",
       "no_backchannel": "Domofon nie wystawił ścieżki do mówienia (ONVIF backchannel).",
       "onvif_auth": "Domofon przyjmuje ten login do obrazu, ale kanał rozmowy (ONVIF) ma osobną listę użytkowników. Wpisz niżej osobny login i hasło użytkownika ONVIF (Ustawienia urządzenia → Użytkownicy ONVIF na stronie domofonu) albo dodaj tam użytkownika z dokładnie tym samym loginem i hasłem.",
-      "http_auth": "Rozmowa działa (RTSP przyjął login), ale domofon odrzucił logowanie do API HTTP, którego integracja używa do ustawień dźwięku. Sprawdź na stronie domofonu: 1. tryb uwierzytelniania ustaw na Tryb zgodności, nie bezpieczny (Sieć → Usługi podstawowe albo System → Bezpieczeństwo), 2. w algorytmach uwierzytelniania zaznaczone MD5, 3. usługa CGI włączona (System → Bezpieczeństwo → Usługi systemowe). Potem zrestartuj domofon. U góry wpisz konto ze strony www (zwykle admin).",
+      "http_auth": "Rozmowa działa (RTSP przyjął login), ale domofon odrzucił logowanie do API HTTP, którego integracja używa do ustawień dźwięku. Sprawdź na stronie domofonu: 1. tryb uwierzytelniania ustaw na Tryb zgodności, nie bezpieczny (Sieć → Usługi podstawowe albo System → Bezpieczeństwo), 2. w algorytmach uwierzytelniania zaznaczone MD5, 3. usługa CGI włączona (System → Bezpieczeństwo → Usługi systemowe). Potem zrestartuj domofon. U góry wpisz konto ze strony www (zwykle admin). Jeśli nic nie pomaga, zaznacz niżej „Bez API HTTP (tylko rozmowa)” i ustaw na stronie domofonu kodek dźwięku na G.711A.",
       "invalid_onvif_auth": "Domofon odrzucił osobny login ONVIF. Sprawdź login i hasło na liście Użytkownicy ONVIF na stronie domofonu."
     },
     "abort": {

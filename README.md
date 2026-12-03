@@ -98,6 +98,11 @@ microphone → AudioWorklet  ──►  websocket (binary, like Assist) ──�
    the door station's web page has a separate "ONVIF users" list with another
    password (e.g. newer firmware 4.800) and the integration shows the ONVIF
    error: put the web page account above and the ONVIF account here.
+
+   **Without the HTTP API (talking only)**: leave it unticked. Tick it only when
+   the door station refuses the HTTP API login while talking works. Then set
+   the audio codec to G.711A, 8000 Hz on the door station's web page once. The
+   integration will not keep it and takes no pictures for the ring history.
 2. **In the Dahua integration (rroller)** → the door station device → Configure:
    turn on **"Don't open the two-way audio channel when streaming"**. Then the
    camera preview does not hold the talk channel. (The built-in Labs talk button

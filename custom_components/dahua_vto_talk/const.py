@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "dahua_vto_talk"
-VERSION = "0.4.2"
+VERSION = "0.4.3"
 
 CONF_RTSP_PORT = "rtsp_port"
 CONF_HTTP_PORT = "http_port"
@@ -152,6 +152,8 @@ OUTCOMES = [OUTCOME_MISSED, OUTCOME_ANSWERED, OUTCOME_DECLINED, OUTCOME_AUTO, "c
 
 # separate login for the talk channel (RTSP proto=Onvif checks the ONVIF user
 # list on some firmware); empty = the main login
+# talk only: never use the HTTP API (firmware that refuses it); codec set by hand
+CONF_NO_HTTP_API = "no_http_api"
 CONF_ONVIF_USERNAME = "onvif_username"
 CONF_ONVIF_PASSWORD = "onvif_password"
 
