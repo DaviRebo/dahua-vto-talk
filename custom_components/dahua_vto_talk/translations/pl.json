@@ -42,7 +42,7 @@
       "invalid_auth": "Domofon odrzucił login lub hasło.",
       "no_backchannel": "Domofon nie wystawił ścieżki do mówienia (ONVIF backchannel).",
       "onvif_auth": "Domofon przyjmuje ten login do obrazu, ale kanał rozmowy (ONVIF) ma osobną listę użytkowników. Wpisz niżej osobny login i hasło użytkownika ONVIF (Ustawienia urządzenia → Użytkownicy ONVIF na stronie domofonu) albo dodaj tam użytkownika z dokładnie tym samym loginem i hasłem.",
-      "http_auth": "Rozmowa działa (RTSP przyjął login), ale domofon odrzucił logowanie do API HTTP. Integracja potrzebuje go do przestawiania kodeka. Na nowszym oprogramowaniu sprawdź na stronie domofonu, czy API HTTP/CGI jest włączone dla tego użytkownika, i spróbuj tego samego loginu w przeglądarce pod adresem http://IP/cgi-bin/magicBox.cgi?action=getDeviceType.",
+      "http_auth": "Rozmowa działa (RTSP przyjął login), ale domofon odrzucił logowanie do API HTTP, którego integracja używa do ustawień dźwięku. Sprawdź na stronie domofonu: 1. tryb uwierzytelniania ustaw na Tryb zgodności, nie bezpieczny (Sieć → Usługi podstawowe albo System → Bezpieczeństwo), 2. w algorytmach uwierzytelniania zaznaczone MD5, 3. usługa CGI włączona (System → Bezpieczeństwo → Usługi systemowe). Potem zrestartuj domofon. U góry wpisz konto ze strony www (zwykle admin).",
       "invalid_onvif_auth": "Domofon odrzucił osobny login ONVIF. Sprawdź login i hasło na liście Użytkownicy ONVIF na stronie domofonu."
     },
     "abort": {

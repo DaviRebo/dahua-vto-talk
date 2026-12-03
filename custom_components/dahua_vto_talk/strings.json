@@ -42,7 +42,7 @@
       "invalid_auth": "The door station refused the user name or password.",
       "no_backchannel": "The door station did not offer an ONVIF talk track (backchannel).",
       "onvif_auth": "The door station accepts this login for the picture, but the talk channel (ONVIF) has its own user list. Enter a separate ONVIF user and password below (Device settings → ONVIF users on the door station's web page), or add a user there with exactly the same name and password.",
-      "http_auth": "Talking works (RTSP accepted the login), but the door station's HTTP API refused it. The integration needs it to switch the audio codec. On newer firmware check on the door station's web page that the HTTP/CGI API is enabled for this user, and try the same login at http://IP/cgi-bin/magicBox.cgi?action=getDeviceType in a browser.",
+      "http_auth": "Talking works (RTSP accepted the login), but the door station refused the login to the HTTP API that the integration uses for the audio settings. On the door station's web page check: 1. authentication mode set to Compatibility mode, not Security mode (Network → Basic services or System → Security), 2. MD5 selected in the authentication algorithms, 3. the CGI service enabled (System → Security → System service). Then restart the door station. Above, use the web page account (usually admin).",
       "invalid_onvif_auth": "The door station refused the separate ONVIF login. Check the name and password in the ONVIF users list on the door station's web page."
     },
     "abort": {
