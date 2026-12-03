@@ -8,9 +8,15 @@
           "host": "Address (IP)",
           "username": "User name",
           "password": "Password",
+          "onvif_username": "Separate login for talking (ONVIF user)",
+          "onvif_password": "Password of that ONVIF user",
           "rtsp_port": "RTSP port",
           "http_port": "HTTP port",
           "channel": "Channel"
+        },
+        "data_description": {
+          "onvif_username": "Leave empty when the same login works everywhere. Fill it in when the door station keeps a separate \"ONVIF users\" list with another password, e.g. newer firmware 4.800: put the web page account above and the ONVIF account here.",
+          "onvif_password": "Only together with the separate ONVIF login."
         }
       },
       "reconfigure": {
@@ -19,9 +25,15 @@
           "host": "Address (IP)",
           "username": "User name",
           "password": "Password",
+          "onvif_username": "Separate login for talking (ONVIF user)",
+          "onvif_password": "Password of that ONVIF user",
           "rtsp_port": "RTSP port",
           "http_port": "HTTP port",
           "channel": "Channel"
+        },
+        "data_description": {
+          "onvif_username": "Leave empty when the same login works everywhere. Fill it in when the door station keeps a separate \"ONVIF users\" list with another password, e.g. newer firmware 4.800: put the web page account above and the ONVIF account here.",
+          "onvif_password": "Only together with the separate ONVIF login."
         }
       }
     },
@@ -29,8 +41,9 @@
       "cannot_connect": "Cannot reach the door station over RTSP.",
       "invalid_auth": "The door station refused the user name or password.",
       "no_backchannel": "The door station did not offer an ONVIF talk track (backchannel).",
-      "onvif_auth": "The door station accepts this login for video, but the talk channel (ONVIF) has its own users. On the door station's web page add an ONVIF user with exactly the same user name and password (or create a new user, e.g. \"ha\", both as a normal user and as an ONVIF user) and enter it here.",
-      "http_auth": "Talking works (RTSP accepted the login), but the door station's HTTP API refused it. The integration needs it to switch the audio codec. On newer firmware check on the door station's web page that the HTTP/CGI API is enabled for this user, and try the same login at http://IP/cgi-bin/magicBox.cgi?action=getDeviceType in a browser."
+      "onvif_auth": "The door station accepts this login for the picture, but the talk channel (ONVIF) has its own user list. Enter a separate ONVIF user and password below (Device settings → ONVIF users on the door station's web page), or add a user there with exactly the same name and password.",
+      "http_auth": "Talking works (RTSP accepted the login), but the door station's HTTP API refused it. The integration needs it to switch the audio codec. On newer firmware check on the door station's web page that the HTTP/CGI API is enabled for this user, and try the same login at http://IP/cgi-bin/magicBox.cgi?action=getDeviceType in a browser.",
+      "invalid_onvif_auth": "The door station refused the separate ONVIF login. Check the name and password in the ONVIF users list on the door station's web page."
     },
     "abort": {
       "already_configured": "Already configured",

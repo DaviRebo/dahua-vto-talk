@@ -18,6 +18,8 @@ from .const import (
     CONF_ANNOUNCE_PLAYERS,
     CONF_CANCEL_CALL_ENTITY,
     CONF_NOTIFY_SERVICES,
+    CONF_ONVIF_PASSWORD,
+    CONF_ONVIF_USERNAME,
     CONF_OPEN_DOOR_ENTITY,
     CONF_SNAPSHOTS,
     CONF_RING_ENTITY,
@@ -41,6 +43,7 @@ from .const import (
     DEFAULT_RTSP_PORT,
     DEFAULT_WATCHDOG_INTERVAL,
     DOMAIN,
+    rtsp_login,
 )
 from .vto.http_api import DahuaAuthError, DahuaHttp, DahuaHttpError
 from .vto.rtsp import AuthError, BackchannelSession, RtspError
@@ -57,6 +60,12 @@ def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
             vol.Required(CONF_PASSWORD, default=defaults.get(CONF_PASSWORD, "")): selector.TextSelector(
                 selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
             ),
+            vol.Optional(
+                CONF_ONVIF_USERNAME, description={"suggested_value": defaults.get(CONF_ONVIF_USERNAME) or None}
+            ): str,
+            vol.Optional(
+                CONF_ONVIF_PASSWORD, description={"suggested_value": defaults.get(CONF_ONVIF_PASSWORD) or None}
+            ): selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)),
             vol.Required(CONF_RTSP_PORT, default=defaults.get(CONF_RTSP_PORT, DEFAULT_RTSP_PORT)): vol.All(
                 vol.Coerce(int), vol.Range(min=1, max=65535)
             ),
@@ -70,18 +79,30 @@ def _user_schema(defaults: dict[str, Any]) -> vol.Schema:
     )
 
 
+def _clean(data: dict[str, Any]) -> dict[str, Any]:
+    """Empty ONVIF fields are stored as "" (= use the main login)."""
+    data = dict(data)
+    data[CONF_ONVIF_USERNAME] = (data.get(CONF_ONVIF_USERNAME) or "").strip()
+    data[CONF_ONVIF_PASSWORD] = data.get(CONF_ONVIF_PASSWORD) or "" if data[CONF_ONVIF_USERNAME] else ""
+    return data
+
+
 async def validate(hass, data: dict[str, Any]) -> tuple[dict[str, str], dict[str, Any]]:
     """Return (errors, info). Info has serial/model/backchannel when it works."""
     errors: dict[str, str] = {}
     info: dict[str, Any] = {}
+    rtsp_user, rtsp_pass = rtsp_login(data)
+    separate = rtsp_user != data[CONF_USERNAME] or rtsp_pass != data[CONF_PASSWORD]
     session = BackchannelSession(
-        data[CONF_HOST], data[CONF_RTSP_PORT], data[CONF_USERNAME], data[CONF_PASSWORD], channel=data[CONF_CHANNEL]
+        data[CONF_HOST], data[CONF_RTSP_PORT], rtsp_user, rtsp_pass, channel=data[CONF_CHANNEL]
     )
     try:
         medias = await session.describe_only()
     except AuthError as err:
-        _LOGGER.warning("RTSP login to %s refused: %s", data[CONF_HOST], err)
-        errors["base"] = "invalid_auth"
+        _LOGGER.warning("RTSP login to %s refused (%s login): %s", data[CONF_HOST], "ONVIF" if separate else "main", err)
+        errors["base"] = "invalid_onvif_auth" if separate else "invalid_auth"
+        if separate:
+            return errors, info
         # The talk URL ends with proto=Onvif; on some firmware that URL checks
         # the separate ONVIF user list. If the plain URL accepts the same login,
         # tell the user to add a matching ONVIF user instead of "wrong password".
@@ -122,7 +143,10 @@ async def validate(hass, data: dict[str, Any]) -> tuple[dict[str, str], dict[str
         info["serial"] = await http.get_serial()
         info["model"] = await http.get_device_type()
     except DahuaAuthError as err:
-        _LOGGER.warning("HTTP login to %s refused (RTSP login worked): %s", data[CONF_HOST], err)
+        _LOGGER.warning(
+            "HTTP login to %s refused (the RTSP login worked%s): %s",
+            data[CONF_HOST], " with the separate ONVIF user" if separate else "", err,
+        )
         errors["base"] = "http_auth"
     except DahuaHttpError as err:
         # Talking works without HTTP; only codec keeping needs it.
@@ -138,6 +162,7 @@ class VtoTalkConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _clean(user_input)
             errors, info = await validate(self.hass, user_input)
             if not errors:
                 unique = info.get("serial") or f"{user_input[CONF_HOST]}:{user_input[CONF_CHANNEL]}"
@@ -153,6 +178,7 @@ class VtoTalkConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         errors: dict[str, str] = {}
         if user_input is not None:
+            user_input = _clean(user_input)
             errors, _info = await validate(self.hass, user_input)
             if not errors:
                 return self.async_update_reload_and_abort(entry, data_updates=user_input)

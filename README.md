@@ -33,7 +33,7 @@ Based on user reports. Your model is missing or behaves differently?
 | VTO2111D-P-S2 | 4.511 | ✅ Works | Picture through `camera_card` with WebRTC Camera and `#backchannel=0`. A preview through `camera_entity` (WebRTC in HA) holds the talk channel – you then get error 404. TTS through `play_media` works |
 | VTO2202F | 4.500 (2021) | 🟡 With a workaround | The talk channel checks separate ONVIF users – add an ONVIF user with the same login and password on the door station |
 | VTO2211G-WP | ? | 🟡 With a workaround | Error 503 when other systems (NVR, Synology, UniFi Protect) take all RTSP streams – leave one free |
-| VTO2211G-WP-S2 | 4.511 / 4.800 | 🧪 Testing | On 4.800 RTSP accepts the login but the HTTP API refuses it – we are looking into it |
+| VTO2211G-WP-S2 | 4.800 | 🟡 With a workaround | Separate "ONVIF users" list with another password: enter the web page account in the integration and the ONVIF account in the ONVIF fields (since 0.4.2) |
 | VTO2202F-P-S2 / S3 | – | ❔ Not tested | Should work (ONVIF backchannel) |
 | VTO2311R | – | ❔ Not tested | Should work (ONVIF backchannel) |
 | Other VTOs with ONVIF | – | ❔ Not tested | Become a beta tester and let us know |
@@ -93,6 +93,11 @@ microphone → AudioWorklet  ──►  websocket (binary, like Assist) ──�
 
    The integration checks right away whether the door station offers a talk
    channel. If it does not, it says so.
+
+   **Separate login for talking (ONVIF)**: leave it empty. Fill it in only when
+   the door station's web page has a separate "ONVIF users" list with another
+   password (e.g. newer firmware 4.800) and the integration shows the ONVIF
+   error: put the web page account above and the ONVIF account here.
 2. **In the Dahua integration (rroller)** → the door station device → Configure:
    turn on **"Don't open the two-way audio channel when streaming"**. Then the
    camera preview does not hold the talk channel. (The built-in Labs talk button

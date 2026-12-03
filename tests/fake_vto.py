@@ -106,6 +106,8 @@ class FakeVto:
         # VTO 4.800 style: offers SHA-256 and MD5, takes only SHA-256, and a
         # refused Authorization gets a bare 401 (no new challenge)
         self.http_sha256_only = False
+        # {user: password} for proto=Onvif RTSP URLs; None = same login as the web
+        self.onvif_users: dict[str, str] | None = None
         self.http_401s = 0
         self.compression = "PCM"
         self.frequency = 16000
@@ -324,9 +326,20 @@ class FakeVto:
         if not header.lower().startswith("digest"):
             return False
         params = dict(re.findall(r'(\w+)="?([^",]*)"?', header))
-        if params.get("nonce") != nonce or params.get("uri") != uri or params.get("username") != self.username:
+        if params.get("nonce") != nonce or params.get("uri") != uri:
             return False
-        ha1 = md5(f"{self.username}:{self.realm}:{self.password}")
+        # VTO 4.800 style: proto=Onvif URLs check the ONVIF user list, the plain
+        # URL checks the web users
+        if self.onvif_users is not None and "proto=onvif" in uri.lower():
+            users = self.onvif_users
+        elif self.onvif_users is not None:
+            users = {self.username: self.http_password or self.password}
+        else:
+            users = {self.username: self.password}
+        user = params.get("username")
+        if user not in users:
+            return False
+        ha1 = md5(f"{user}:{self.realm}:{users[user]}")
         ha2 = md5(f"{method}:{uri}")
         return params.get("response") == md5(f"{ha1}:{nonce}:{ha2}")
 

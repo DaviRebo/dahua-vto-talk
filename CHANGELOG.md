@@ -1,5 +1,18 @@
 # Zmiany
 
+## 0.4.2
+- **Osobny login do rozmowy (użytkownik ONVIF)** – dwa nowe, opcjonalne pola
+  przy dodawaniu i w „Skonfiguruj ponownie”. Dla domofonów, które trzymają
+  osobną listę „Użytkownicy ONVIF” z innym hasłem (np. VTO2211G-WP-S2 na
+  4.800): wyżej konto ze strony www (ustawienia, kodek), tu konto ONVIF
+  (rozmowa). Puste pola = jak dotąd, jeden login do wszystkiego – istniejące
+  instalacje działają bez zmian.
+- Osobny komunikat, gdy domofon odrzuci właśnie login ONVIF.
+
+**English:** optional separate ONVIF login for the talk channel, for door
+stations with a separate ONVIF user list (e.g. firmware 4.800). Empty = one
+login as before; existing setups are unchanged.
+
 ## 0.4.1
 - **Logowanie do API HTTP na nowszym firmware (VTO 4.800):** domofon może
   proponować MD5 i SHA-256, a przyjmować tylko jedno, i na odrzucone logowanie

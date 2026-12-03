@@ -545,6 +545,48 @@ async def test_http_wrong_password_logs_the_offer(hass: HomeAssistant, vto: Fake
     assert "nonce" not in caplog.text.split("refused with 401")[1].split("\n")[0]
 
 
+async def test_separate_onvif_login(hass: HomeAssistant, vto: FakeVto) -> None:
+    """VTO 4.800: web account for the HTTP API, a different ONVIF user for the talk channel."""
+    vto.http_password = "WebPass1"
+    vto.onvif_users = {"ha": "OnvifPass2", "admin": "old-onvif-admin"}
+    data = entry_data(vto, password="WebPass1")
+
+    # one login only: the talk channel refuses admin -> clear hint about ONVIF
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], data)
+    assert result["errors"] == {"base": "onvif_auth"}
+
+    # a wrong ONVIF password gets its own message
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**data, "onvif_username": "ha", "onvif_password": "nope"}
+    )
+    assert result["errors"] == {"base": "invalid_onvif_auth"}
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {**data, "onvif_username": " ha ", "onvif_password": "OnvifPass2"}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result.get("errors")
+    assert result["data"]["onvif_username"] == "ha"
+    await hass.async_block_till_done()
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    device = entry.runtime_data
+    assert (device.rtsp_username, device.username) == ("ha", "admin")
+    # talking goes through the ONVIF user, codec keeping through the web account
+    await hass.services.async_call(DOMAIN, "play_test_tone", {"seconds": 0.5}, blocking=True)
+    assert vto.talks and len(vto.talks[-1].packets) > 0
+    assert (await device.http.get_config("Encode"))
+
+
+async def test_old_entries_without_onvif_fields_keep_working(hass: HomeAssistant, vto: FakeVto) -> None:
+    """Entries made before 0.4.2 have no ONVIF keys: the main login is used for RTSP, as before."""
+    entry = await setup_entry(hass, vto)
+    assert "onvif_username" not in entry.data
+    device = entry.runtime_data
+    assert (device.rtsp_username, device.rtsp_password) == (device.username, device.password)
+    await hass.services.async_call(DOMAIN, "play_test_tone", {"seconds": 0.5}, blocking=True)
+    assert vto.talks and len(vto.talks[-1].packets) > 0
+
+
 async def test_reply_language_select(hass: HomeAssistant, vto: FakeVto) -> None:
     """The quick replies' language lives in the integration, for a technical dashboard."""
     hass.config.language = "en"

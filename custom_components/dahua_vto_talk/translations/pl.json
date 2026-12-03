@@ -8,9 +8,15 @@
           "host": "Adres (IP)",
           "username": "Użytkownik",
           "password": "Hasło",
+          "onvif_username": "Osobny login do rozmowy (użytkownik ONVIF)",
+          "onvif_password": "Hasło tego użytkownika ONVIF",
           "rtsp_port": "Port RTSP",
           "http_port": "Port HTTP",
           "channel": "Kanał"
+        },
+        "data_description": {
+          "onvif_username": "Zostaw puste, jeśli ten sam login działa wszędzie. Wypełnij, gdy domofon ma osobną listę „Użytkownicy ONVIF” z innym hasłem, np. nowsze firmware 4.800: wyżej wpisz konto ze strony www, tu konto ONVIF.",
+          "onvif_password": "Tylko razem z osobnym loginem ONVIF."
         }
       },
       "reconfigure": {
@@ -19,9 +25,15 @@
           "host": "Adres (IP)",
           "username": "Użytkownik",
           "password": "Hasło",
+          "onvif_username": "Osobny login do rozmowy (użytkownik ONVIF)",
+          "onvif_password": "Hasło tego użytkownika ONVIF",
           "rtsp_port": "Port RTSP",
           "http_port": "Port HTTP",
           "channel": "Kanał"
+        },
+        "data_description": {
+          "onvif_username": "Zostaw puste, jeśli ten sam login działa wszędzie. Wypełnij, gdy domofon ma osobną listę „Użytkownicy ONVIF” z innym hasłem, np. nowsze firmware 4.800: wyżej wpisz konto ze strony www, tu konto ONVIF.",
+          "onvif_password": "Tylko razem z osobnym loginem ONVIF."
         }
       }
     },
@@ -29,8 +41,9 @@
       "cannot_connect": "Brak połączenia RTSP z domofonem.",
       "invalid_auth": "Domofon odrzucił login lub hasło.",
       "no_backchannel": "Domofon nie wystawił ścieżki do mówienia (ONVIF backchannel).",
-      "onvif_auth": "Domofon przyjmuje ten login do obrazu, ale kanał rozmowy (ONVIF) ma osobną listę użytkowników. Na stronie domofonu dodaj użytkownika ONVIF z dokładnie tym samym loginem i hasłem (albo załóż nowego, np. \"ha\", zarówno jako zwykłego użytkownika, jak i użytkownika ONVIF) i wpisz go tutaj.",
-      "http_auth": "Rozmowa działa (RTSP przyjął login), ale domofon odrzucił logowanie do API HTTP. Integracja potrzebuje go do przestawiania kodeka. Na nowszym oprogramowaniu sprawdź na stronie domofonu, czy API HTTP/CGI jest włączone dla tego użytkownika, i spróbuj tego samego loginu w przeglądarce pod adresem http://IP/cgi-bin/magicBox.cgi?action=getDeviceType."
+      "onvif_auth": "Domofon przyjmuje ten login do obrazu, ale kanał rozmowy (ONVIF) ma osobną listę użytkowników. Wpisz niżej osobny login i hasło użytkownika ONVIF (Ustawienia urządzenia → Użytkownicy ONVIF na stronie domofonu) albo dodaj tam użytkownika z dokładnie tym samym loginem i hasłem.",
+      "http_auth": "Rozmowa działa (RTSP przyjął login), ale domofon odrzucił logowanie do API HTTP. Integracja potrzebuje go do przestawiania kodeka. Na nowszym oprogramowaniu sprawdź na stronie domofonu, czy API HTTP/CGI jest włączone dla tego użytkownika, i spróbuj tego samego loginu w przeglądarce pod adresem http://IP/cgi-bin/magicBox.cgi?action=getDeviceType.",
+      "invalid_onvif_auth": "Domofon odrzucił osobny login ONVIF. Sprawdź login i hasło na liście Użytkownicy ONVIF na stronie domofonu."
     },
     "abort": {
       "already_configured": "Już skonfigurowane",

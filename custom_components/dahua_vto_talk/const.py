@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "dahua_vto_talk"
-VERSION = "0.4.1"
+VERSION = "0.4.2"
 
 CONF_RTSP_PORT = "rtsp_port"
 CONF_HTTP_PORT = "http_port"
@@ -149,3 +149,18 @@ OUTCOME_ANSWERED = "answered"
 OUTCOME_DECLINED = "declined"
 OUTCOME_AUTO = "auto"
 OUTCOMES = [OUTCOME_MISSED, OUTCOME_ANSWERED, OUTCOME_DECLINED, OUTCOME_AUTO, "courier", "leave", "coming", "open"]
+
+# separate login for the talk channel (RTSP proto=Onvif checks the ONVIF user
+# list on some firmware); empty = the main login
+CONF_ONVIF_USERNAME = "onvif_username"
+CONF_ONVIF_PASSWORD = "onvif_password"
+
+
+def rtsp_login(data: dict) -> tuple[str, str]:
+    """The login for RTSP: the ONVIF one when set, else the main one."""
+    from homeassistant.const import CONF_PASSWORD, CONF_USERNAME  # noqa: PLC0415
+
+    user = (data.get(CONF_ONVIF_USERNAME) or "").strip()
+    if user:
+        return user, data.get(CONF_ONVIF_PASSWORD) or ""
+    return data[CONF_USERNAME], data[CONF_PASSWORD]

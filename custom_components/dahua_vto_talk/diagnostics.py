@@ -14,7 +14,7 @@ from .vto.sdp import find_backchannel
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry) -> dict[str, Any]:
     device = entry.runtime_data
     info: dict[str, Any] = {
-        "entry": async_redact_data(dict(entry.data), {CONF_PASSWORD, CONF_USERNAME}),
+        "entry": async_redact_data(dict(entry.data), {CONF_PASSWORD, CONF_USERNAME, "onvif_username", "onvif_password"}),
         "device": device.diagnostics(),
     }
     # a fresh look at what the door offers right now

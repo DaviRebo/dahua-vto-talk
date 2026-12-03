@@ -21,6 +21,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     COURIER_AUTO_DELAY,
+    rtsp_login,
     COURIER_AUTO_TEXT,
     CONF_CANCEL_CALL_ENTITY,
     CONF_CHANNEL,
@@ -108,6 +109,8 @@ class VtoTalkDevice:
         self.host: str = data[CONF_HOST]
         self.username: str = data[CONF_USERNAME]
         self.password: str = data[CONF_PASSWORD]
+        # talk channel: a separate ONVIF login when set (VTO 4.800 keeps two user lists)
+        self.rtsp_username, self.rtsp_password = rtsp_login(data)
         self.rtsp_port: int = data.get(CONF_RTSP_PORT, DEFAULT_RTSP_PORT)
         self.http_port: int = data.get(CONF_HTTP_PORT, DEFAULT_HTTP_PORT)
         self.channel: int = data.get(CONF_CHANNEL, DEFAULT_CHANNEL)
@@ -266,7 +269,7 @@ class VtoTalkDevice:
         from .vto.sdp import find_receive_audio  # noqa: PLC0415
 
         session = BackchannelSession(
-            self.host, self.rtsp_port, self.username, self.password, channel=self.channel, subtype=1
+            self.host, self.rtsp_port, self.rtsp_username, self.rtsp_password, channel=self.channel, subtype=1
         )
         try:
             audio = find_receive_audio(await session.describe_only())
@@ -346,8 +349,8 @@ class VtoTalkDevice:
         return BackchannelSession(
             self.host,
             self.rtsp_port,
-            self.username,
-            self.password,
+            self.rtsp_username,
+            self.rtsp_password,
             channel=self.channel,
             subtype=self.subtype,
             setup_receive_audio=self.setup_receive_audio,
