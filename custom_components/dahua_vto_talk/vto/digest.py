@@ -55,6 +55,45 @@ def pick_challenge(values: list[str]) -> str | None:
     return values[0] if values else None
 
 
+def challenge_algorithm(value: str) -> str:
+    scheme, params = parse_challenge(value)
+    return "BASIC" if scheme == "basic" else params.get("algorithm", "MD5").upper()
+
+
+def order_challenges(values: list[str], prefer: str | None = None) -> list[str]:
+    """All usable challenges, best first: the one that worked before, MD5, then the rest.
+
+    Some firmware (VTO 4.800) offers MD5 and SHA-256 but takes only one of them,
+    so the caller tries the next one when the first is refused.
+    """
+    digests = [v for v in values if v.lower().startswith("digest")]
+    if not digests:
+        return values[:1]
+
+    def rank(value: str) -> int:
+        algo = challenge_algorithm(value)
+        if prefer and algo == prefer:
+            return 0
+        return 1 if algo.startswith("MD5") else 2
+
+    return sorted(digests, key=rank)
+
+
+def describe_challenges(values: list[str]) -> str:
+    """For the log: scheme, realm, algorithm and qop, no nonces."""
+    out = []
+    for value in values:
+        scheme, params = parse_challenge(value)
+        bits = [scheme]
+        for key in ("realm", "algorithm", "qop", "stale"):
+            if key in params:
+                bits.append(f"{key}={params[key]}")
+        if "opaque" in params:
+            bits.append("opaque")
+        out.append(" ".join(bits))
+    return "; ".join(out) or "none"
+
+
 @dataclass
 class DigestAuth:
     """Builds Authorization headers for one challenge, counting nonce use."""

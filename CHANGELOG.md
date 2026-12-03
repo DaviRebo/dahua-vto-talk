@@ -1,5 +1,18 @@
 # Zmiany
 
+## 0.4.1
+- **Logowanie do API HTTP na nowszym firmware (VTO 4.800):** domofon może
+  proponować MD5 i SHA-256, a przyjmować tylko jedno, i na odrzucone logowanie
+  odpowiadać samym 401. Integracja próbuje teraz kolejnej metody i zapamiętuje
+  tę, która przeszła. Objaw: RTSP działa, a HTTP kończy się 401 z
+  „challenges offered: []”.
+- Log przy odrzuconym logowaniu pokazuje, co domofon proponuje (realm,
+  algorytm, qop) i co integracja próbowała – bez haseł i nonce.
+
+**English:** HTTP API login on newer firmware (VTO 4.800) that offers MD5 and
+SHA-256 but takes only one: the integration tries the next one and remembers
+it. Clearer log when the login is refused.
+
 ## 0.4.0
 - **Powiadomienie na telefon z przyciskami**: przy dzwonku telefony z aplikacją
   HA dostają zdjęcie z furtki i przyciski „Wpuść kuriera”, „Zostaw pod

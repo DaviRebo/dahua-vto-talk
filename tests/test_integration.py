@@ -518,6 +518,33 @@ async def test_config_flow_http_refused_but_rtsp_ok(hass: HomeAssistant, vto: Fa
     assert result["errors"] == {"base": "http_auth"}
 
 
+async def test_http_api_sha256_only_firmware(hass: HomeAssistant, vto: FakeVto, caplog) -> None:
+    """VTO 4.800: offers MD5 and SHA-256 but takes only SHA-256; a refused digest gets a bare 401."""
+    vto.http_sha256_only = True
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], entry_data(vto))
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result.get("errors")
+    await hass.async_block_till_done()
+    device = hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+    await device.http.get_config("Encode")
+    before = vto.http_401s
+    # the integration remembers SHA-256: further requests do not go through MD5 again
+    await device.http.get_config("Encode")
+    await device.http.get_config("Encode")
+    assert vto.http_401s == before
+    assert "refused with 401" not in caplog.text
+
+
+async def test_http_wrong_password_logs_the_offer(hass: HomeAssistant, vto: FakeVto, caplog) -> None:
+    vto.http_sha256_only = True
+    vto.http_password = "something-else"
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], entry_data(vto))
+    assert result["errors"] == {"base": "http_auth"}
+    assert "algorithm=SHA-256" in caplog.text and "tried: ['MD5', 'SHA-256']" in caplog.text
+    assert "nonce" not in caplog.text.split("refused with 401")[1].split("\n")[0]
+
+
 async def test_reply_language_select(hass: HomeAssistant, vto: FakeVto) -> None:
     """The quick replies' language lives in the integration, for a technical dashboard."""
     hass.config.language = "en"

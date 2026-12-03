@@ -32,6 +32,7 @@ import time
 from dataclasses import dataclass, field
 
 from aiohttp import web
+from multidict import CIMultiDict
 
 from custom_components.dahua_vto_talk.vto.codecs import alaw_to_linear, ulaw_to_linear
 
@@ -102,6 +103,10 @@ class FakeVto:
         self.password = password
         # newer firmware may refuse the HTTP API although RTSP accepts the login
         self.http_password: str | None = None
+        # VTO 4.800 style: offers SHA-256 and MD5, takes only SHA-256, and a
+        # refused Authorization gets a bare 401 (no new challenge)
+        self.http_sha256_only = False
+        self.http_401s = 0
         self.compression = "PCM"
         self.frequency = 16000
         # the sub stream (subtype=1) ships with its sound off on many units
@@ -368,19 +373,27 @@ class FakeVto:
         params = dict(re.findall(r'(\w+)="?([^",]*)"?', header))
         if params.get("nonce") not in self._http_nonces or params.get("username") != self.username:
             return False
-        ha1 = md5(f"{self.username}:{self.realm}:{self.http_password or self.password}")
-        ha2 = md5(f"{request.method}:{params.get('uri')}")
-        expected = md5(f"{ha1}:{params['nonce']}:{params.get('nc')}:{params.get('cnonce')}:{params.get('qop')}:{ha2}")
+        algo = params.get("algorithm", "MD5").upper()
+        if self.http_sha256_only and algo != "SHA-256":
+            return False
+        h = md5 if algo == "MD5" else (lambda t: hashlib.sha256(t.encode()).hexdigest())
+        ha1 = h(f"{self.username}:{self.realm}:{self.http_password or self.password}")
+        ha2 = h(f"{request.method}:{params.get('uri')}")
+        expected = h(f"{ha1}:{params['nonce']}:{params.get('nc')}:{params.get('cnonce')}:{params.get('qop')}:{ha2}")
         return params.get("response") == expected and params.get("uri") == request.raw_path
 
     async def _handle_http(self, request: web.Request) -> web.StreamResponse:
         if not self._http_auth_ok(request):
+            self.http_401s += 1
+            if self.http_sha256_only and request.headers.get("Authorization"):
+                return web.Response(status=401)
             nonce = os.urandom(8).hex()
             self._http_nonces.add(nonce)
-            return web.Response(
-                status=401,
-                headers={"WWW-Authenticate": f'Digest realm="{self.realm}", qop="auth", nonce="{nonce}", opaque="5ccc069c403ebaf9f0171e9517f40e41"'},
-            )
+            md5_header = f'Digest realm="{self.realm}", qop="auth", nonce="{nonce}", opaque="5ccc069c403ebaf9f0171e9517f40e41"'
+            if self.http_sha256_only:
+                sha = f'Digest realm="{self.realm}", qop="auth", algorithm=SHA-256, nonce="{nonce}", opaque="5ccc069c403ebaf9f0171e9517f40e41"'
+                return web.Response(status=401, headers=CIMultiDict([("WWW-Authenticate", sha), ("WWW-Authenticate", md5_header.replace("Digest ", "Digest algorithm=MD5, "))]))
+            return web.Response(status=401, headers={"WWW-Authenticate": md5_header})
         name = request.match_info["name"]
         action = request.query.get("action")
         if name == "configManager.cgi" and action == "getConfig" and request.query.get("name") == "Encode":

@@ -11,7 +11,7 @@ from urllib.parse import quote
 import aiohttp
 from yarl import URL
 
-from .digest import DigestAuth, pick_challenge
+from .digest import DigestAuth, challenge_algorithm, describe_challenges, order_challenges
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,12 +64,18 @@ class DahuaHttp:
         self._username = username
         self._password = password
         self._auth: DigestAuth | None = None
+        self._auth_algo = ""
+        self._fresh = False  # self._auth was built from a challenge in this request
+        self._prefer: str | None = None  # the algorithm the door station took last time
         self._lock = asyncio.Lock()
 
     async def _request(self, method: str, path: str, *, binary: bool = False, **kwargs) -> tuple[int, str | bytes]:
         url = self._base + path
-        for attempt in range(2):
-            headers = dict(kwargs.pop("headers", {}) or {})
+        base_headers = {k: v for k, v in (kwargs.pop("headers", {}) or {}).items() if k != "Authorization"}
+        tried: list[str] = []  # algorithms refused in this request
+        offered: list[str] = []  # last challenges seen
+        for _attempt in range(5):
+            headers = dict(base_headers)
             if self._auth is not None:
                 headers["Authorization"] = self._auth.authorization(method, path)
             try:
@@ -80,21 +86,43 @@ class DahuaHttp:
                     method, URL(url, encoded=True), headers=headers, timeout=TIMEOUT, ssl=False, **kwargs
                 ) as response:
                     text = await response.read() if binary and response.status == 200 else await response.text(errors="replace")
-                    if response.status == 401:
-                        challenge = pick_challenge(response.headers.getall("WWW-Authenticate", []))
-                        if attempt == 0 and challenge:
-                            self._auth = DigestAuth.from_header(self._username, self._password, challenge)
-                            kwargs["headers"] = {k: v for k, v in headers.items() if k != "Authorization"}
-                            continue
-                        _LOGGER.warning(
-                            "%s %s refused with 401 by %s; challenges offered: %s",
-                            method, path.split("?", 1)[0], self._base,
-                            response.headers.getall("WWW-Authenticate", []),
-                        )
-                        raise DahuaAuthError("the door station refused the user name or password")
-                    return response.status, text
+                    if response.status != 401:
+                        if self._auth is not None and response.status < 400:
+                            self._prefer = self._auth_algo
+                        return response.status, text
+                    values = response.headers.getall("WWW-Authenticate", [])
             except (aiohttp.ClientError, TimeoutError) as err:
                 raise DahuaHttpError(f"{method} {path}: {err}") from err
+
+            sent = self._auth is not None
+            if sent and self._auth_algo not in tried and not self._fresh:
+                # an old nonce: the answer carries a new challenge, try again with it
+                pass
+            elif sent:
+                tried.append(self._auth_algo)
+            self._fresh = False
+            if values:
+                offered = values
+                nxt = next((v for v in order_challenges(values, self._prefer) if challenge_algorithm(v) not in tried), None)
+                if nxt is not None:
+                    self._auth = DigestAuth.from_header(self._username, self._password, nxt)
+                    self._auth_algo = challenge_algorithm(nxt)
+                    self._fresh = True
+                    continue
+            elif sent and not offered:
+                # an old Authorization refused without a challenge: start over
+                self._auth = None
+                continue
+            elif offered and any(challenge_algorithm(v) not in tried for v in order_challenges(offered, self._prefer)):
+                # refused without a new challenge (VTO 4.800): ask again for a fresh one
+                self._auth = None
+                continue
+            _LOGGER.warning(
+                "%s %s refused with 401 by %s; challenges offered: %s; tried: %s",
+                method, path.split("?", 1)[0], self._base, describe_challenges(offered or values), tried or "nothing",
+            )
+            self._auth = None
+            raise DahuaAuthError("the door station refused the user name or password")
         raise DahuaAuthError("unauthorized")
 
     async def get(self, path: str) -> str:
