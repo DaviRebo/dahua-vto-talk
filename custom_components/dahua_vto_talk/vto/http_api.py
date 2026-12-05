@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from urllib.parse import quote
@@ -79,6 +80,7 @@ class DahuaHttp:
         url = self._base + path
         base_headers = {k: v for k, v in (kwargs.pop("headers", {}) or {}).items() if k != "Authorization"}
         tried: list[str] = []  # algorithms refused in this request
+        last_exchange: tuple = ("", {}, {})
         offered: list[str] = []  # last challenges seen
         for _attempt in range(5):
             headers = dict(base_headers)
@@ -97,6 +99,13 @@ class DahuaHttp:
                             self._prefer = self._auth_algo
                         return response.status, text
                     values = response.headers.getall("WWW-Authenticate", [])
+                    sent_auth = headers.get("Authorization", "")
+                    # for the log: what went out and what came back, never the hash
+                    last_exchange = (
+                        re.sub(r'response="[^"]*"', 'response="…"', sent_auth),
+                        {k: v for k, v in response.headers.items() if k.lower() != "set-cookie"},
+                        {k: v for k, v in response.request_info.headers.items() if k.lower() != "authorization"},
+                    )
             except (aiohttp.ClientError, TimeoutError) as err:
                 raise DahuaHttpError(f"{method} {path}: {err}") from err
 
@@ -126,6 +135,10 @@ class DahuaHttp:
             _LOGGER.warning(
                 "%s %s refused with 401 by %s; challenges offered: %s; tried: %s",
                 method, path.split("?", 1)[0], self._base, describe_challenges(offered or values), tried or "nothing",
+            )
+            _LOGGER.warning(
+                "Details of the refused login to %s: sent %s; other request headers %s; answer headers %s",
+                self._base, last_exchange[0] or "no Authorization", last_exchange[2], last_exchange[1],
             )
             self._auth = None
             raise DahuaAuthError("the door station refused the user name or password")

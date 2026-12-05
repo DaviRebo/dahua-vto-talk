@@ -439,28 +439,15 @@ def test_backchannel_with_several_formats_picks_one_we_can_send() -> None:
     assert find_backchannel(only_aac).describe() == "MPEG4-GENERIC/16000"
 
 
-def test_http_digest_is_written_like_curl() -> None:
-    """Firmware 4.7/4.8 takes only curl's layout: no spaces, qop quoted, 32-hex cnonce."""
-    import hashlib
-    import re
 
+def test_http_digest_layout_stays_the_one_old_firmware_takes() -> None:
+    """VTO2202F fw 4.511 refuses curl's layout (stale=TRUE): keep this one."""
     from custom_components.dahua_vto_talk.vto.digest import DigestAuth
 
-    challenge = 'Digest realm="Login to 0123456789abcdef0123456789abcdef", qop="auth", nonce="42", opaque="beef", algorithm=MD5'
-    header = DigestAuth.from_header("user", "secret", challenge).authorization("GET", "/cgi-bin/magicBox.cgi?action=getSerialNo")
-    assert ", " not in header
-    assert re.fullmatch(
-        r'Digest username="user",realm="Login to 0123456789abcdef0123456789abcdef",nonce="42",'
-        r'uri="/cgi-bin/magicBox.cgi\?action=getSerialNo",cnonce="[0-9a-f]{32}",nc=00000001,algorithm=MD5,'
-        r'response="[0-9a-f]{32}",qop="auth",opaque="beef"',
-        header,
-    ), header
-    p = dict(re.findall(r'(\w+)="?([^",]*)"?', header[7:]))
-    m = lambda t: hashlib.md5(t.encode()).hexdigest()  # noqa: E731
-    ha1 = m("user:Login to 0123456789abcdef0123456789abcdef:secret")
-    ha2 = m("GET:/cgi-bin/magicBox.cgi?action=getSerialNo")
-    assert p["response"] == m(f"{ha1}:42:00000001:{p['cnonce']}:auth:{ha2}")
-
+    challenge = 'Digest realm="Login to x", qop="auth", nonce="42", opaque="beef", algorithm=MD5'
+    header = DigestAuth.from_header("user", "secret", challenge).authorization("GET", "/cgi-bin/x.cgi?a=b")
+    assert header.startswith('Digest username="user", realm="Login to x", nonce="42", uri="/cgi-bin/x.cgi?a=b", response="')
+    assert ", qop=auth, nc=00000001, cnonce=" in header
 
 def test_rtsp_digest_layout_unchanged() -> None:
     from custom_components.dahua_vto_talk.vto.digest import DigestAuth

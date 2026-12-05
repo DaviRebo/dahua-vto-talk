@@ -1,5 +1,17 @@
 # Zmiany
 
+## 0.4.6
+- **Cofnięta zmiana z 0.4.5.** Nowy zapis nagłówka logowania HTTP psuł
+  logowanie do starszych domofonów (VTO2202F na 4.511 odpowiadał
+  `stale=TRUE`), więc integracja nie mogła pilnować kodeka. Wraca zapis z
+  0.4.4, który działał. Rozmowa nie była dotknięta.
+- Przy odrzuconym logowaniu HTTP log pokazuje teraz szczegóły: co integracja
+  wysłała i co domofon odpowiedział (bez hasła i podpisu) – do diagnozy
+  firmware 4.7 / 4.8.
+
+**English:** reverted the 0.4.5 Digest header layout, which broke HTTP login
+on older firmware (4.511); more detail in the log when a login is refused.
+
 ## 0.4.5
 - **Logowanie do API HTTP na firmware 4.7 / 4.8 naprawione.** Nowsze
   domofony (VTO2111D-P-S3 na 4.700, VTO2211G-WP-S2 na 4.800) odrzucały
