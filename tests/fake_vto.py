@@ -107,6 +107,12 @@ class FakeVto:
         # VTO 4.800 style: offers SHA-256 and MD5, takes only SHA-256, and a
         # refused Authorization gets a bare 401 (no new challenge)
         self.http_sha256_only = False
+        # VTO2202F 4.511 / VTO2111D-P-S3 4.700: a nonce works for one request;
+        # using it again gets 401 with a new nonce and stale=TRUE
+        self.http_single_use_nonce = False
+        self._stale = False
+        self._used_nonces: set[str] = set()
+        self.http_stale_answers = 0
         # VTO2111D-P-S3 style: the backchannel line lists several formats, AAC
         # first, e.g. [(97, "MPEG4-GENERIC/16000"), (8, "PCMA/8000")]
         self.backchannel_offer: list[tuple[int, str]] | None = None
@@ -394,7 +400,9 @@ class FakeVto:
         if not header.lower().startswith("digest"):
             return False
         params = dict(re.findall(r'(\w+)="?([^",]*)"?', header))
+        self._stale = False
         if params.get("nonce") not in self._http_nonces or params.get("username") != self.username:
+            self._stale = self.http_single_use_nonce and params.get("nonce") in self._used_nonces
             return False
         algo = params.get("algorithm", "MD5").upper()
         if self.http_sha256_only and algo != "SHA-256":
@@ -403,7 +411,11 @@ class FakeVto:
         ha1 = h(f"{self.username}:{self.realm}:{self.http_password or self.password}")
         ha2 = h(f"{request.method}:{params.get('uri')}")
         expected = h(f"{ha1}:{params['nonce']}:{params.get('nc')}:{params.get('cnonce')}:{params.get('qop')}:{ha2}")
-        return params.get("response") == expected and params.get("uri") == request.raw_path
+        ok = params.get("response") == expected and params.get("uri") == request.raw_path
+        if ok and self.http_single_use_nonce:
+            self._http_nonces.discard(params["nonce"])
+            self._used_nonces.add(params["nonce"])
+        return ok
 
     async def _handle_http(self, request: web.Request) -> web.StreamResponse:
         if not self._http_auth_ok(request):
@@ -413,6 +425,9 @@ class FakeVto:
             nonce = os.urandom(8).hex()
             self._http_nonces.add(nonce)
             md5_header = f'Digest realm="{self.realm}", qop="auth", nonce="{nonce}", opaque="5ccc069c403ebaf9f0171e9517f40e41"'
+            if self._stale:
+                md5_header += ", stale=TRUE"
+                self.http_stale_answers += 1
             if self.http_sha256_only:
                 sha = f'Digest realm="{self.realm}", qop="auth", algorithm=SHA-256, nonce="{nonce}", opaque="5ccc069c403ebaf9f0171e9517f40e41"'
                 return web.Response(status=401, headers=CIMultiDict([("WWW-Authenticate", sha), ("WWW-Authenticate", md5_header.replace("Digest ", "Digest algorithm=MD5, "))]))

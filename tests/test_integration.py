@@ -643,6 +643,26 @@ async def test_backchannel_only_aac_gives_a_clear_error(hass: HomeAssistant, vto
         await hass.services.async_call(DOMAIN, "play_test_tone", {"seconds": 0.5}, blocking=True)
 
 
+async def test_single_use_nonces(hass: HomeAssistant, vto: FakeVto) -> None:
+    """Dahua nonces work for one request; the next one gets stale=TRUE -> retry, never 'wrong password'.
+
+    0.4.1-0.4.6 treated that as a refusal: config flow failed on the second request
+    (VTO2111D-P-S3) and the codec watchdog's setConfig after getConfig (VTO2202F).
+    """
+    vto.http_single_use_nonce = True
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], entry_data(vto))
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result.get("errors")
+    await hass.async_block_till_done()
+    device = hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+    vto.set_codec("PCM", 16000)
+    await device.ensure_codec()  # getConfig then setConfig, back to back
+    assert vto.compression == "G.711A"
+    for _ in range(3):
+        assert await device.http.get_config("Encode")
+    assert vto.http_stale_answers > 0  # the case really happened
+
+
 async def test_reply_language_select(hass: HomeAssistant, vto: FakeVto) -> None:
     """The quick replies' language lives in the integration, for a technical dashboard."""
     hass.config.language = "en"

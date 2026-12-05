@@ -12,7 +12,7 @@ from urllib.parse import quote
 import aiohttp
 from yarl import URL
 
-from .digest import DigestAuth, challenge_algorithm, describe_challenges, order_challenges
+from .digest import DigestAuth, challenge_algorithm, describe_challenges, order_challenges, parse_challenge
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -97,6 +97,9 @@ class DahuaHttp:
                     if response.status != 401:
                         if self._auth is not None and response.status < 400:
                             self._prefer = self._auth_algo
+                        # the next request reuses this nonce: if the door station
+                        # calls it stale, that is not a refused password
+                        self._fresh = False
                         return response.status, text
                     values = response.headers.getall("WWW-Authenticate", [])
                     sent_auth = headers.get("Authorization", "")
@@ -110,7 +113,11 @@ class DahuaHttp:
                 raise DahuaHttpError(f"{method} {path}: {err}") from err
 
             sent = self._auth is not None
-            if sent and self._auth_algo not in tried and not self._fresh:
+            # stale=TRUE: the password was right, only the nonce is used up. Dahua
+            # nonces are single-use (each answer closes the connection), so the
+            # second request on a nonce always gets this: take the new one.
+            stale = any(parse_challenge(v)[1].get("stale", "").lower() == "true" for v in values)
+            if sent and (stale or (self._auth_algo not in tried and not self._fresh)):
                 # an old nonce: the answer carries a new challenge, try again with it
                 pass
             elif sent:

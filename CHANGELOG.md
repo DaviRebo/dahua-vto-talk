@@ -1,5 +1,20 @@
 # Zmiany
 
+## 0.4.7
+- **Naprawione „domofon odrzucił logowanie do API HTTP”** przy dobrym haśle.
+  Dahua daje jednorazowy numer logowania (nonce): drugie zapytanie na tym
+  samym numerze dostaje 401 z `stale=TRUE` („weź nowy numer”). Od 0.4.1
+  integracja brała to za złe hasło. Skutki: nie dało się dodać nowszych
+  domofonów (VTO2111D-P-S3, VTO2211G-WP-S2), a na działających (VTO2202F)
+  pilnowanie kodeka przestawało działać, gdy trzeba było go zmienić.
+  Teraz `stale=TRUE` to zawsze ponowienie z nowym numerem.
+- Kto dodał domofon z „Bez API HTTP” przez ten błąd, może to odznaczyć w
+  „Skonfiguruj ponownie”.
+
+**English:** fixed "the door station refused the HTTP API login" with the
+right password: a `stale=TRUE` answer (single-use nonce) is now retried with
+the new nonce instead of being taken as a wrong password (bug since 0.4.1).
+
 ## 0.4.6
 - **Cofnięta zmiana z 0.4.5.** Nowy zapis nagłówka logowania HTTP psuł
   logowanie do starszych domofonów (VTO2202F na 4.511 odpowiadał
