@@ -129,6 +129,8 @@ class DigestAuth:
         ha2 = h(f"{method}:{uri}")
 
         qop_raw = self.params.get("qop")
+        if qop_raw:
+            return self._http_authorization(h, ha1, ha2, realm, nonce, uri, qop_raw, algorithm, cnonce_sess)
         parts = [
             f'username="{self.username}"',
             f'realm="{realm}"',
@@ -151,3 +153,32 @@ class DigestAuth:
         if "algorithm" in self.params:
             parts.append(f"algorithm={algorithm}")
         return "Digest " + ", ".join(parts)
+
+    def _http_authorization(self, h, ha1, ha2, realm, nonce, uri, qop_raw, algorithm, cnonce_sess) -> str:
+        """HTTP CGI (qop) flavour, written exactly the way curl writes it.
+
+        Firmware 4.7/4.8 (VTO2111D-P-S3, VTO2211G-WP-S2) refused the RFC-valid
+        ``qop=auth, nc=...`` form with a bare 401 but accepts curl's: no spaces,
+        ``qop="auth"`` quoted, 32-hex cnonce, this field order. Older firmware
+        takes both.
+        """
+        qops = [q.strip() for q in qop_raw.split(",")]
+        qop = "auth" if "auth" in qops else qops[0]
+        self._nc += 1
+        nc = f"{self._nc:08x}"
+        cnonce = cnonce_sess or os.urandom(16).hex()
+        response = h(f"{ha1}:{nonce}:{nc}:{cnonce}:{qop}:{ha2}")
+        parts = [
+            f'username="{self.username}"',
+            f'realm="{realm}"',
+            f'nonce="{nonce}"',
+            f'uri="{uri}"',
+            f'cnonce="{cnonce}"',
+            f"nc={nc}",
+        ]
+        if "algorithm" in self.params:
+            parts.append(f"algorithm={algorithm}")
+        parts += [f'response="{response}"', f'qop="{qop}"']
+        if "opaque" in self.params:
+            parts.append(f'opaque="{self.params["opaque"]}"')
+        return "Digest " + ",".join(parts)

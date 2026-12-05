@@ -1,5 +1,18 @@
 # Zmiany
 
+## 0.4.5
+- **Logowanie do API HTTP na firmware 4.7 / 4.8 naprawione.** Nowsze
+  domofony (VTO2111D-P-S3 na 4.700, VTO2211G-WP-S2 na 4.800) odrzucały
+  logowanie integracji samym 401, choć hasło było dobre, a curl wchodził.
+  Różnica była tylko w zapisie nagłówka Digest. Integracja zapisuje go teraz
+  dokładnie tak jak curl (bez spacji, `qop="auth"` w cudzysłowie, 32-znakowy
+  cnonce). Logowanie RTSP bez zmian; starsze firmware przyjmują oba zapisy.
+- Kto dodał domofon z opcją „Bez API HTTP” tylko z tego powodu, może ją
+  wyłączyć w „Skonfiguruj ponownie”.
+
+**English:** fixed HTTP API login on firmware 4.7/4.8 (bare 401 despite the
+right password): the Digest header is now written exactly like curl's.
+
 ## 0.4.4
 - **Kilka formatów na ścieżce mówienia:** gdy domofon wypisuje na kanale
   rozmowy kilka formatów naraz (np. AAC na pierwszym miejscu, dalej G.711),
