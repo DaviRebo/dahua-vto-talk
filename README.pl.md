@@ -26,7 +26,8 @@ inaczej? [Zgłoś go](https://github.com/RystV121/dahua-vto-talk/issues/new?temp
 | VTO2111D-P-S2 | 4.511 | ✅ Działa | Obraz przez `camera_card` z WebRTC Camera i `#backchannel=0`. Podgląd przez `camera_entity` (WebRTC w HA) zajmuje kanał mówienia – wtedy błąd 404. TTS przez `play_media` działa |
 | VTO2202F | 4.500 (2021) | 🟡 Z obejściem | Kanał rozmowy sprawdza osobnych użytkowników ONVIF – dodaj na domofonie użytkownika ONVIF z tym samym loginem i hasłem |
 | VTO2211G-WP | ? | 🟡 Z obejściem | Błąd 503, gdy inne systemy (NVR, Synology, UniFi Protect) zajmują wszystkie strumienie RTSP – zostaw jeden wolny |
-| VTO2211G-WP-S2 | 4.800 | 🟡 Z obejściem | Osobna lista „Użytkownicy ONVIF” z innym hasłem: w integracji wpisz konto ze strony www, a w polach ONVIF konto ONVIF (od 0.4.2) |
+| VTO2111D-P-S3 | 4.700 | ✅ Działa | Od 0.4.7. W opcjach integracji ustaw „Przycisk, który kończy połączenie VTO” na „Cancel Call” z integracji Dahua – inaczej domofon dalej dzwoni i nie da się mówić. Ścieżka mówienia podaje AAC jako pierwszy format, integracja wybiera G.711 sama (od 0.4.4) |
+| VTO2211G-WP-S2 | 4.800 | 🟡 Z obejściem | Osobna lista „Użytkownicy ONVIF” z innym hasłem: w integracji wpisz konto ze strony www, a w polach ONVIF konto ONVIF (od 0.4.2). Odrzucane logowanie do API HTTP naprawione w 0.4.7 |
 | VTO2202F-P-S2 / S3 | – | ❔ Nietestowany | Powinien działać (kanał zwrotny ONVIF) |
 | VTO2311R | – | ❔ Nietestowany | Powinien działać (kanał zwrotny ONVIF) |
 | Inne VTO z ONVIF | – | ❔ Nietestowany | Zostań beta testerem i daj znać |
