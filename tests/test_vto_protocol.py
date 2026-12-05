@@ -420,3 +420,20 @@ async def test_describe_404_while_talk_held_is_busy(vto: FakeVto) -> None:
     third = BackchannelSession("127.0.0.1", vto.rtsp_port, "admin", "T3st@pass")
     await third.open()
     await third.close()
+
+
+
+def test_backchannel_with_several_formats_picks_one_we_can_send() -> None:
+    """VTO2111D-P-S3: the talk line lists AAC first; G.711 is further down."""
+    from custom_components.dahua_vto_talk.vto.sdp import find_backchannel, parse_sdp
+
+    sdp = "\r\n".join([
+        "v=0", "m=video 0 RTP/AVP 96", "a=control:trackID=0", "a=rtpmap:96 H264/90000", "a=recvonly",
+        "m=audio 0 RTP/AVP 97 8 0", "a=control:trackID=5",
+        "a=rtpmap:97 MPEG4-GENERIC/16000", "a=rtpmap:8 PCMA/8000", "a=rtpmap:0 PCMU/8000", "a=sendonly", "",
+    ])
+    back = find_backchannel(parse_sdp(sdp))
+    assert back.payload_type == 8 and back.describe() == "PCMA/8000"
+    assert back.offered() == "MPEG4-GENERIC/16000, PCMA/8000, PCMU/8000"
+    only_aac = parse_sdp(sdp.replace("RTP/AVP 97 8 0", "RTP/AVP 97"))
+    assert find_backchannel(only_aac).describe() == "MPEG4-GENERIC/16000"

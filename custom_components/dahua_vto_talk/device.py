@@ -441,7 +441,13 @@ class VtoTalkDevice:
                 back.describe(),
             )
         try:
-            encoder = Encoder(back.encoding, back.clock_rate, self.l16_little_endian)
+            try:
+                encoder = Encoder(back.encoding, back.clock_rate, self.l16_little_endian)
+            except ValueError as err:
+                raise ValueError(
+                    f"the door station only takes {back.offered()} on the talk channel; "
+                    "the integration can send G.711 (PCMA/PCMU) or L16"
+                ) from err
         except ValueError:
             await session.close()
             raise

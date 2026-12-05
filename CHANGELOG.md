@@ -1,5 +1,16 @@
 # Zmiany
 
+## 0.4.4
+- **Kilka formatów na ścieżce mówienia:** gdy domofon wypisuje na kanale
+  rozmowy kilka formatów naraz (np. AAC na pierwszym miejscu, dalej G.711),
+  integracja wybiera ten, który umie wysłać (PCMA, potem PCMU, potem L16),
+  zamiast brać zawsze pierwszy. Domofony z jednym formatem – bez zmian.
+- Gdy domofon przyjmuje tylko format, którego integracja nie umie wysłać,
+  błąd wypisuje wszystkie proponowane formaty.
+
+**English:** when the talk line lists several formats (AAC first, G.711
+further down), pick one the integration can send; clearer error otherwise.
+
 ## 0.4.3
 - **„Bez API HTTP (tylko rozmowa)”** – nowa, opcjonalna opcja przy dodawaniu i
   w „Skonfiguruj ponownie”, domyślnie wyłączona. Dla domofonów, które

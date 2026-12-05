@@ -67,6 +67,7 @@ table.Encode[0].MainFormat[1].Audio.Frequency=16000
 class ReceivedTalk:
     payload_type: int
     packets: list[tuple[int, int, int, bytes]] = field(default_factory=list)  # seq, ts, marker, payload
+    sent_payload_types: set[int] = field(default_factory=set)
     arrivals: list[float] = field(default_factory=list)  # time.monotonic() per packet
 
     def playback_gaps(self, rate: int = 8000, bytes_per_sample: int = 1) -> list[float]:
@@ -106,6 +107,9 @@ class FakeVto:
         # VTO 4.800 style: offers SHA-256 and MD5, takes only SHA-256, and a
         # refused Authorization gets a bare 401 (no new challenge)
         self.http_sha256_only = False
+        # VTO2111D-P-S3 style: the backchannel line lists several formats, AAC
+        # first, e.g. [(97, "MPEG4-GENERIC/16000"), (8, "PCMA/8000")]
+        self.backchannel_offer: list[tuple[int, str]] | None = None
         # {user: password} for proto=Onvif RTSP URLs; None = same login as the web
         self.onvif_users: dict[str, str] | None = None
         self.http_401s = 0
@@ -224,6 +228,7 @@ class FakeVto:
                     if setups.get(channel) == "trackID=5" and playing and talk is not None:
                         b0, b1, seq, ts, _ssrc = struct.unpack("!BBHII", data[:12])
                         talk.packets.append((seq, ts, b1 >> 7, data[12:]))
+                        talk.sent_payload_types.add(b1 & 0x7F)
                         talk.arrivals.append(time.monotonic())
                     continue
                 raw = first + await reader.readuntil(b"\r\n\r\n")
@@ -373,7 +378,12 @@ class FakeVto:
             "a=rtpmap:107 vnd.onvif.metadata/90000",
             "a=recvonly",
         ]
-        if backchannel:
+        if backchannel and self.backchannel_offer:
+            pts = " ".join(str(p) for p, _ in self.backchannel_offer)
+            lines += [f"m=audio 0 RTP/AVP {pts}", "a=control:trackID=5"]
+            lines += [f"a=rtpmap:{p} {m}" for p, m in self.backchannel_offer]
+            lines += ["a=sendonly"]
+        elif backchannel:
             lines += [f"m=audio 0 RTP/AVP {pt}", "a=control:trackID=5", f"a=rtpmap:{pt} {rtpmap}", "a=sendonly"]
         return "\r\n".join(lines) + "\r\n"
 

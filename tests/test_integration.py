@@ -625,6 +625,24 @@ async def test_old_entries_keep_the_http_api(hass: HomeAssistant, vto: FakeVto) 
     assert await entry.runtime_data.http.get_config("Encode")
 
 
+async def test_backchannel_offering_aac_first(hass: HomeAssistant, vto: FakeVto) -> None:
+    """VTO2111D-P-S3: AAC listed first on the talk line, G.711A further down -> talk in PCMA."""
+    vto.backchannel_offer = [(97, "MPEG4-GENERIC/16000"), (8, "PCMA/8000")]
+    await setup_entry(hass, vto)
+    await hass.services.async_call(DOMAIN, "play_test_tone", {"seconds": 0.5}, blocking=True)
+    talk = vto.talks[-1]
+    assert talk.sent_payload_types == {8} and len(talk.packets) > 0
+
+
+async def test_backchannel_only_aac_gives_a_clear_error(hass: HomeAssistant, vto: FakeVto) -> None:
+    from homeassistant.exceptions import HomeAssistantError  # noqa: PLC0415
+
+    vto.backchannel_offer = [(97, "MPEG4-GENERIC/16000")]
+    await setup_entry(hass, vto)
+    with pytest.raises(HomeAssistantError, match="only takes MPEG4-GENERIC/16000"):
+        await hass.services.async_call(DOMAIN, "play_test_tone", {"seconds": 0.5}, blocking=True)
+
+
 async def test_reply_language_select(hass: HomeAssistant, vto: FakeVto) -> None:
     """The quick replies' language lives in the integration, for a technical dashboard."""
     hass.config.language = "en"

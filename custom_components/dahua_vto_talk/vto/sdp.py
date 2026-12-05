@@ -23,6 +23,10 @@ from dataclasses import dataclass, field
 
 STATIC_PT = {0: ("PCMU", 8000), 8: ("PCMA", 8000), 10: ("L16", 44100), 11: ("L16", 44100)}
 
+# what the integration can send, best first. Some VTOs (VTO2111D-P-S3) list
+# several formats on the backchannel line, AAC first: pick one we can send.
+SENDABLE = ("PCMA", "PCMU", "L16")
+
 
 @dataclass
 class SdpMedia:
@@ -37,7 +41,18 @@ class SdpMedia:
 
     @property
     def payload_type(self) -> int:
-        return self.payload_types[0] if self.payload_types else -1
+        """The payload type to use: the best one we can send, else the first offered."""
+        if not self.payload_types:
+            return -1
+        for wanted in SENDABLE:
+            for pt in self.payload_types:
+                if self._format_of(pt)[0] == wanted:
+                    return pt
+        return self.payload_types[0]
+
+    def offered(self) -> str:
+        """Every format on the line, for logs and diagnostics."""
+        return ", ".join(f"{n}/{r}" if n else f"PT{pt}" for pt in self.payload_types for n, r, _c in [self._format_of(pt)])
 
     @property
     def encoding(self) -> str:
@@ -53,7 +68,9 @@ class SdpMedia:
         return self._format()[2]
 
     def _format(self) -> tuple[str, int, int]:
-        pt = self.payload_type
+        return self._format_of(self.payload_type)
+
+    def _format_of(self, pt: int) -> tuple[str, int, int]:
         value = self.rtpmap.get(pt)
         if value:
             parts = value.split("/")
