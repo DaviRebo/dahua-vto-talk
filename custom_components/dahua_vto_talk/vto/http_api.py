@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+import ssl
 import time
 from collections.abc import AsyncIterator
 from urllib.parse import quote
@@ -17,6 +18,33 @@ from .digest import DigestAuth, challenge_algorithm, describe_challenges, order_
 _LOGGER = logging.getLogger(__name__)
 
 TIMEOUT = aiohttp.ClientTimeout(total=10)
+REDIRECTS = (301, 302, 303, 307, 308)
+
+_LEGACY_SSL: ssl.SSLContext | None = None
+
+
+def legacy_ssl_context() -> ssl.SSLContext:
+    """TLS for door stations on the local network: no certificate check, old TLS allowed.
+
+    Some VTOs (VTO2211G-WP, fw 4.700/4.8xx, "Auto Redirect to HTTPS") answer port
+    80 with a redirect to 443, where their TLS stack only speaks old versions and
+    weak ciphers that OpenSSL 3 refuses by default. ``ssl=False`` only skips the
+    certificate check, so build a context that also allows the old protocol.
+    Built once; it loads no certificates. (Reported with a patch in issue #3.)
+    """
+    global _LEGACY_SSL  # noqa: PLW0603
+    if _LEGACY_SSL is None:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        try:
+            ctx.minimum_version = ssl.TLSVersion.MINIMUM_SUPPORTED
+            ctx.set_ciphers("ALL:@SECLEVEL=0")
+        except (ValueError, ssl.SSLError):
+            _LOGGER.debug("This OpenSSL keeps its own TLS minimum", exc_info=True)
+        ctx.options |= getattr(ssl, "OP_LEGACY_SERVER_CONNECT", 0x4)
+        _LEGACY_SSL = ctx
+    return _LEGACY_SSL
 
 # Encoder settings that make the VTO offer a G.711A talk track (rroller/dahua:
 # "Set the main stream's audio to G.711A at 8 kHz ... With PCM (L16) at 16 kHz
@@ -65,7 +93,10 @@ class DahuaHttp:
         # without a single request to the door station
         self.disabled = disabled
         self._session = session
+        # port 443 can only mean HTTPS
+        https = https or port == 443
         self._base = f"{'https' if https else 'http'}://{host}:{port}"
+        self._answered = False  # one request went through (the base is final)
         self._username = username
         self._password = password
         self._auth: DigestAuth | None = None
@@ -91,10 +122,20 @@ class DahuaHttp:
                 # the Digest uri with the raw request line, and the brackets
                 # in setConfig keys must stay as they are.
                 async with self._session.request(
-                    method, URL(url, encoded=True), headers=headers, timeout=TIMEOUT, ssl=False, **kwargs
+                    method,
+                    URL(url, encoded=True),
+                    headers=headers,
+                    timeout=TIMEOUT,
+                    ssl=self._ssl,
+                    allow_redirects=False,
+                    **kwargs,
                 ) as response:
+                    if response.status in REDIRECTS and self._follow(response.headers.get("Location", "")):
+                        url = self._base + path
+                        continue
                     text = await response.read() if binary and response.status == 200 else await response.text(errors="replace")
                     if response.status != 401:
+                        self._answered = True
                         if self._auth is not None and response.status < 400:
                             self._prefer = self._auth_algo
                         # the next request reuses this nonce: if the door station
@@ -150,6 +191,23 @@ class DahuaHttp:
             self._auth = None
             raise DahuaAuthError("the door station refused the user name or password")
         raise DahuaAuthError("unauthorized")
+
+    @property
+    def _ssl(self) -> ssl.SSLContext | bool:
+        return legacy_ssl_context() if self._base.startswith("https://") else False
+
+    def _follow(self, location: str) -> bool:
+        """A redirect (e.g. "Auto Redirect to HTTPS"): move the base there for good."""
+        target = URL(location)
+        if not target.is_absolute() or target.scheme not in ("http", "https") or not target.host:
+            return False
+        base = f"{target.scheme}://{target.host}:{target.port}"
+        if base == self._base:
+            return False
+        _LOGGER.info("%s redirects the HTTP API to %s; using that from now on", self._base, base)
+        self._base = base
+        self._auth = None  # a new address means a new challenge
+        return True
 
     async def get(self, path: str) -> str:
         status, text = await self._request("GET", path)
@@ -240,8 +298,9 @@ class DahuaHttp:
                 if ahead > 0:
                     await asyncio.sleep(ahead)
 
-        # get a fresh challenge first so the long POST is not wasted on a 401
-        if self._auth is None:
+        # get a fresh challenge (and any redirect) first so the long POST is
+        # not wasted on a 401 or a redirect
+        if self._auth is None or not self._answered:
             await self.get_device_type()
         headers = {"Content-Type": content_type, "Content-Length": str(len(audio))}
         if self._auth is not None:
@@ -249,7 +308,12 @@ class DahuaHttp:
         timeout = aiohttp.ClientTimeout(total=len(audio) / byte_rate * 3 + 20)
         try:
             async with self._session.post(
-                URL(self._base + path, encoded=True), data=body(), headers=headers, timeout=timeout, ssl=False
+                URL(self._base + path, encoded=True),
+                data=body(),
+                headers=headers,
+                timeout=timeout,
+                ssl=self._ssl,
+                allow_redirects=False,
             ) as response:
                 if response.status == 401:
                     raise DahuaAuthError("postAudio refused the credentials")

@@ -1,5 +1,20 @@
 # Zmiany
 
+## 0.4.8
+- **Domofony z „Auto Redirect to HTTPS”** (np. VTO2211G-WP na 4.700/4.8xx):
+  integracja sama idzie za przekierowaniem z portu 80 na HTTPS i zapamiętuje
+  nowy adres. Dla HTTPS używa połączenia zgodnego ze starym TLS tych
+  domofonów (bez sprawdzania certyfikatu, stare wersje i szyfry dozwolone –
+  tylko do domofonu w sieci lokalnej). Wcześniej: błąd
+  `SSLV3_ALERT_HANDSHAKE_FAILURE`, kodek nie był pilnowany. Zgłoszone z
+  gotową poprawką w issue #3 – dzięki!
+- Port HTTP 443 oznacza teraz HTTPS.
+- Domofony bez przekierowania: bez zmian.
+
+**English:** follow the door station's redirect to HTTPS ("Auto Redirect to
+HTTPS") and talk to its old TLS stack; port 443 means HTTPS. Reported with a
+patch in issue #3.
+
 ## 0.4.7
 - **Naprawione „domofon odrzucił logowanie do API HTTP”** przy dobrym haśle.
   Dahua daje jednorazowy numer logowania (nonce): drugie zapytanie na tym

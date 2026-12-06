@@ -885,3 +885,77 @@ async def test_history_keeps_the_last_rings_and_their_pictures(hass: HomeAssista
     assert len(names) == 2
     await hass.services.async_call(DOMAIN, "clear_history", {}, blocking=True)
     assert extras.history == [] and not list((tmp_path / "dahua_vto_talk").rglob("*.jpg"))
+
+
+async def _redirect_server(target_base: str):
+    """A port-80 stand-in that answers everything with "Auto Redirect to HTTPS"."""
+    from aiohttp import web  # noqa: PLC0415
+
+    async def handler(request: web.Request) -> web.Response:
+        raise web.HTTPFound(target_base + request.path_qs)
+
+    app = web.Application()
+    app.router.add_route("*", "/{tail:.*}", handler)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, "127.0.0.1", 0)
+    await site.start()
+    return runner, site._server.sockets[0].getsockname()[1]  # noqa: SLF001
+
+
+def _self_signed(tmp_path):
+    import datetime as dt  # noqa: PLC0415
+    import ssl  # noqa: PLC0415
+
+    from cryptography import x509  # noqa: PLC0415
+    from cryptography.hazmat.primitives import hashes, serialization  # noqa: PLC0415
+    from cryptography.hazmat.primitives.asymmetric import ec  # noqa: PLC0415
+    from cryptography.x509.oid import NameOID  # noqa: PLC0415
+
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "vto")])
+    now = dt.datetime.now(dt.UTC)
+    cert = (
+        x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+        .serial_number(1).not_valid_before(now).not_valid_after(now + dt.timedelta(days=1))
+        .sign(key, hashes.SHA256())
+    )
+    (tmp_path / "c.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    (tmp_path / "k.pem").write_bytes(
+        key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    )
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(tmp_path / "c.pem", tmp_path / "k.pem")
+    return ctx
+
+
+async def test_http_api_redirected_to_https(hass: HomeAssistant, vto: FakeVto, tmp_path) -> None:
+    """VTO2211G-WP "Auto Redirect to HTTPS": port 80 redirects to 443 (issue #3)."""
+    from aiohttp import web  # noqa: PLC0415
+
+    tls = web.TCPSite(vto.http_runner, "127.0.0.1", 0, ssl_context=_self_signed(tmp_path))
+    await tls.start()
+    tls_port = tls._server.sockets[0].getsockname()[1]  # noqa: SLF001
+    redirect, redirect_port = await _redirect_server(f"https://127.0.0.1:{tls_port}")
+    try:
+        data = {**entry_data(vto), CONF_HTTP_PORT: redirect_port}
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], data)
+        assert result["type"] is FlowResultType.CREATE_ENTRY, result.get("errors")
+        await hass.async_block_till_done()
+        device = hass.config_entries.async_entries(DOMAIN)[0].runtime_data
+        vto.set_codec("PCM", 16000)
+        await device.ensure_codec()
+        assert vto.compression == "G.711A"
+        assert device.http._base == f"https://127.0.0.1:{tls_port}"  # noqa: SLF001 - remembered
+    finally:
+        await redirect.cleanup()
+
+
+def test_port_443_means_https() -> None:
+    from custom_components.dahua_vto_talk.vto.http_api import DahuaHttp, legacy_ssl_context  # noqa: PLC0415
+
+    http = DahuaHttp(None, "10.0.0.2", 443, "u", "p")
+    assert http._base == "https://10.0.0.2:443"  # noqa: SLF001
+    assert http._ssl is legacy_ssl_context()  # noqa: SLF001
+    assert DahuaHttp(None, "10.0.0.2", 80, "u", "p")._ssl is False  # noqa: SLF001
