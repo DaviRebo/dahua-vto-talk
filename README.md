@@ -32,11 +32,11 @@ Based on user reports. Your model is missing or behaves differently?
 | VTO2202F-P | 4.511 | ✅ Works | The model the integration was built on |
 | VTO2111D-P-S2 | 4.511 | ✅ Works | Picture through `camera_card` with WebRTC Camera and `#backchannel=0`. A preview through `camera_entity` (WebRTC in HA) holds the talk channel – you then get error 404. TTS through `play_media` works |
 | VTO2202F | 4.500 (2021) | 🟡 With a workaround | The talk channel checks separate ONVIF users – add an ONVIF user with the same login and password on the door station |
-| VTO2211G-WP | ? | 🟡 With a workaround | Error 503 when other systems (NVR, Synology, UniFi Protect) take all RTSP streams – leave one free |
+| VTO2211G-WP | 4.511 | ✅ Works | Confirmed by a user. Error 503 when other systems (NVR, Synology, UniFi Protect) take all RTSP streams – leave one free |
 | VTO2111D-P-S3 | 4.700 | ✅ Works | Since 0.4.7. In the integration's options set "Button that cancels the VTO call" to "Cancel Call" from the Dahua integration – otherwise the door station keeps ringing and you cannot talk. Its talk track lists AAC first; the integration picks G.711 by itself (since 0.4.4) |
-| VTO2211G-WP-S2 | 4.800 | 🟡 With a workaround | Separate "ONVIF users" list with another password: enter the web page account in the integration and the ONVIF account in the ONVIF fields (since 0.4.2). The refused HTTP API login is fixed in 0.4.7 |
+| VTO2211G-WP-S2 | 4.800 | 🟡 With a workaround | Separate "ONVIF users" list with another password: enter the web page account in the integration and the ONVIF account in the ONVIF fields (since 0.4.2). The refused HTTP API login is fixed in 0.4.7. Confirmed working by other users (#5); the talk track is PCMA/16000 and the card adapts by itself. Turn off two-way audio in the Dahua integration, or its stream holds the talk channel |
 | VTO2202F-P-S2 / S3 | – | ❔ Not tested | Should work (ONVIF backchannel) |
-| VTO2311R | – | ❔ Not tested | Should work (ONVIF backchannel) |
+| VTO2311R-WP | 4.810 | ✅ Works | Picture, sound and talking (#2) |
 | Other VTOs with ONVIF | – | ❔ Not tested | Become a beta tester and let us know |
 
 ✅ works out of the box · 🟡 works after changing a setting · 🧪 being checked · ❔ nobody has reported it yet
