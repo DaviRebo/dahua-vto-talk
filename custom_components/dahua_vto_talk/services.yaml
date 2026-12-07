@@ -108,3 +108,13 @@ clear_history:
       selector:
         config_entry:
           integration: dahua_vto_talk
+
+snapshot:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: dahua_vto_talk
+    by:
+      selector:
+        text:

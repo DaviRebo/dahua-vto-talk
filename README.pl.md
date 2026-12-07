@@ -262,6 +262,12 @@ ktoś odbierze w domu albo odrzuci na tablecie, powiadomienie znika z telefonów
 Na Androidzie widać pierwsze trzy przyciski (limit systemu). Przełącznik
 **„Powiadomienia o dzwonku na telefon”** wyłącza je np. na noc.
 
+**Odbieranie z powiadomienia.** Powiadomienie ma tylko szybkie odpowiedzi; żeby
+porozmawiać, ustaw **„Widok otwierany po kliknięciu powiadomienia”** na widok z
+kartą, np. `lovelace/domofon`. Kliknięcie otworzy go na telefonie, a okienko z
+**Odbierz** pokaże się tam, dopóki dzwoni (okienko włącz raz na tym telefonie
+dzwoneczkiem na karcie). Puste = aplikacja otwiera się jak zwykle.
+
 ### Historia dzwonków
 
 <img src="docs/images/pl/history.png" width="420" alt="Historia dzwonków w karcie"> <img src="docs/images/pl/history-picture.png" width="420" alt="Zdjęcie z dzwonka powiększone w historii">
@@ -277,6 +283,26 @@ ostatniego dzwonka, a w atrybutach `outcome`, `image` i listę `history` – do
 własnych kart i automatyzacji. Bez zdjęć: odznacz w opcjach **„Zapisuj zdjęcie z
 domofonu przy każdym dzwonku”**. Wyczyszczenie: akcja
 `dahua_vto_talk.clear_history`.
+
+### Zdjęcie tego, kto stoi przy furtce
+
+<img src="docs/images/pl/photo-button.png" width="420" alt="Przycisk Zdjęcie w okienku dzwonka">
+
+Kiedy dzwoni i w trakcie rozmowy karta i okienko mają przycisk **Zdjęcie**.
+Jedno stuknięcie zapisuje zdjęcie z kamery domofonu, np. twarz gościa albo
+kuriera z paczką. Trafia do tego dzwonka w historii (małe miniatury pod
+dzwonkiem, stuknięcie powiększa) i do folderu multimediów. W trakcie jednego
+dzwonka możesz zrobić kilka zdjęć (do 10). Działa też przy wyłączonych
+automatycznych zdjęciach dzwonków. Przycisk schowasz przez
+`snapshot_button: false`.
+
+To samo z automatyzacji: akcja `dahua_vto_talk.snapshot`. Zwraca adres zdjęcia
+i wysyła zdarzenie `dahua_vto_talk_snapshot` (z `image`), więc możesz np.
+wysłać zdjęcie na Telegram.
+
+Pamiętaj, że kamera domofonu zwykle widzi ulicę i ludzi, którzy nie zgadzali
+się na nagrywanie. Sprawdź przepisy (w Polsce RODO), trzymaj zdjęcia tylko tak
+długo, jak trzeba, i czyść je akcją `dahua_vto_talk.clear_history`.
 
 ### Dzwonek na głośnikach
 
@@ -480,6 +506,7 @@ Okienko pojawia się, gdy aplikacja HA jest otwarta na ekranie.
 - `dahua_vto_talk.ring`: pokaż okienko „Ktoś dzwoni” na wszystkich ekranach
 - `dahua_vto_talk.dismiss`: zamknij okienko / zakończ dzwonienie
 - `dahua_vto_talk.reply`: szybka odpowiedź przy furtce (`reply: courier | leave | coming | open`), jak przyciski w powiadomieniu
+- `dahua_vto_talk.snapshot`: zrób teraz zdjęcie z domofonu (trafia do bieżącego dzwonka); zwraca `image`, wysyła `dahua_vto_talk_snapshot`
 - `dahua_vto_talk.clear_history`: wyczyść historię dzwonków i zdjęcia
 
 ## Ustawienia (Konfiguruj)
@@ -488,6 +515,7 @@ Okienko pojawia się, gdy aplikacja HA jest otwarta na ekranie.
 |---|---|---|
 | Encja dzwonka | – | Pokazuje okienko „Ktoś dzwoni”, zapisuje dzwonek w historii. |
 | Powiadomienie na telefon przy dzwonku | – | Telefony z aplikacją HA: zdjęcie i przyciski odpowiedzi. |
+| Widok otwierany po kliknięciu powiadomienia | – | Np. `lovelace/domofon`: kliknięcie otwiera kartę z okienkiem, można od razu odebrać. |
 | Czym otwierać furtkę | – | Dla przycisków „Wpuść kuriera” i „Otwórz furtkę” w powiadomieniu. |
 | Dzwonek na głośnikach | – | Głośniki, które mówią „Ktoś dzwoni do furtki”. |
 | Zapisuj zdjęcie przy każdym dzwonku | tak | Zdjęcia do historii (ostatnie 50). |
@@ -545,6 +573,7 @@ GO2RTC_BIN=/ścieżka/go2rtc pytest tests        # + porównanie z prawdziwym go
 npm i jsdom && node tests/js/card.test.js      # karta: resampler, przyciski, kamera
 node tests/js/quick_replies.test.js             # szybkie odpowiedzi (TTS, furtka)
 node tests/js/history.test.js                   # historia dzwonków w karcie
+node tests/js/photo.test.js                     # przycisk Zdjęcie, zdjęcia w historii
 ```
 
 ## Autorzy

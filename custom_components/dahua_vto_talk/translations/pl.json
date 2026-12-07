@@ -72,6 +72,7 @@
           "ring_entity": "Encja dzwonka (pokazuje okienko połączenia)",
           "ring_timeout": "Jak długo pokazywać dzwonienie (s)",
           "notify_services": "Powiadomienie na telefon przy dzwonku",
+          "notify_open_view": "Widok otwierany po kliknięciu powiadomienia",
           "open_door_entity": "Czym otwierać furtkę (dla przycisków w powiadomieniu)",
           "announce_players": "Dzwonek na głośnikach",
           "announce_message": "Komunikat na głośnikach",
@@ -84,6 +85,7 @@
           "fix_sub_stream_audio": "Odtwarzacze WebRTC nie odtworzą domyślnego dźwięku PCM 16 kHz. Pilnuje, by podstrumień (subtype=1) miał włączony dźwięk w G.711A 8 kHz.",
           "ring_entity": "Gdy się włączy (binary_sensor/input_boolean/switch), wystrzeli (event) albo zmieni (sensor), każdy otwarty ekran Home Assistanta pokaże okienko „Ktoś dzwoni”. Np. czujnik przycisku/dzwonka z integracji Dahua.",
           "notify_services": "Telefony z aplikacją Home Assistant. Przychodzi zdjęcie z furtki i przyciski: Zostaw pod drzwiami, Zaraz schodzę, a gdy ustawisz furtkę niżej, także Wpuść kuriera i Otwórz furtkę (iPhone pyta wtedy o Face ID).",
+          "notify_open_view": "Na przykład lovelace/domofon, czyli widok z kartą. Telefon otworzy go razem z okienkiem i od razu można odebrać. Puste = aplikacja otwiera się jak zwykle.",
           "open_door_entity": "Przycisk, zamek, skrypt albo przełącznik, który otwiera furtkę. Bez tego powiadomienie nie pokaże przycisków otwierających.",
           "announce_players": "Głośniki (Sonos, Google, Alexa…), na których przy dzwonku zabrzmi komunikat TTS.",
           "announce_message": "Puste = „Ktoś dzwoni do furtki.” w języku Home Assistanta.",
@@ -320,6 +322,20 @@
         "config_entry_id": {
           "name": "Domofon",
           "description": "Tylko przy kilku domofonach."
+        }
+      }
+    },
+    "snapshot": {
+      "name": "Zrób zdjęcie",
+      "description": "Zapisuje zdjęcie z kamery domofonu. W trakcie dzwonka (albo do 10 minut po nim) trafia do tego dzwonka w historii. Wysyła zdarzenie dahua_vto_talk_snapshot.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Domofon",
+          "description": "Tylko przy kilku domofonach."
+        },
+        "by": {
+          "name": "Kto zrobił",
+          "description": "Opcjonalny podpis, np. tablet."
         }
       }
     }

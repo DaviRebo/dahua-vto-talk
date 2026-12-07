@@ -46,6 +46,7 @@ SERVICE_TONE_SCHEMA = vol.Schema(
 )
 SERVICE_MEDIA_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string, vol.Required("media_content_id"): cv.string})
 SERVICE_SIMPLE_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string})
+SERVICE_SNAPSHOT_SCHEMA = vol.Schema({vol.Optional(ATTR_ENTRY): cv.string, vol.Optional("by"): cv.string})
 SERVICE_REPLY_SCHEMA = vol.Schema(
     {vol.Optional(ATTR_ENTRY): cv.string, vol.Required("reply"): vol.In(["courier", "leave", "coming", "open"])}
 )
@@ -102,11 +103,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         if not ok:
             raise HomeAssistantError("Home Assistant has no TTS engine for the quick reply")
 
+    async def snapshot(call: ServiceCall) -> dict:
+        return await get_device(hass, call.data.get(ATTR_ENTRY)).extras.take_photo(by=call.data.get("by"))
+
     async def clear_history(call: ServiceCall) -> None:
         await get_device(hass, call.data.get(ATTR_ENTRY)).extras.clear_history()
 
     hass.services.async_register(DOMAIN, "reply", reply, schema=SERVICE_REPLY_SCHEMA)
     hass.services.async_register(DOMAIN, "clear_history", clear_history, schema=SERVICE_SIMPLE_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, "snapshot", snapshot, schema=SERVICE_SNAPSHOT_SCHEMA, supports_response=SupportsResponse.OPTIONAL
+    )
     hass.services.async_register(DOMAIN, "ring", ring, schema=SERVICE_SIMPLE_SCHEMA)
     hass.services.async_register(DOMAIN, "dismiss", dismiss, schema=SERVICE_SIMPLE_SCHEMA)
     return True

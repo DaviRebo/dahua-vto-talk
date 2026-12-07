@@ -23,21 +23,25 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_ANNOUNCE_MESSAGE,
     CONF_ANNOUNCE_PLAYERS,
+    CONF_NOTIFY_OPEN,
     CONF_NOTIFY_SERVICES,
     CONF_OPEN_DOOR_ENTITY,
     CONF_SNAPSHOTS,
     DOMAIN,
+    EVENT_SNAPSHOT,
     HISTORY_MAX,
     HOUSE_TEXT,
     NOTIFY_ACTION_PREFIX,
     OUTCOME_MISSED,
+    PHOTO_RING_WINDOW,
+    PHOTOS_PER_RING,
     REPLY_TEXT,
     RING_REPEAT_WINDOW,
 )
@@ -86,6 +90,7 @@ class RingExtras:
         self.announce_players: list[str] = list(opts.get(CONF_ANNOUNCE_PLAYERS) or [])
         self.announce_message: str = (opts.get(CONF_ANNOUNCE_MESSAGE) or "").strip()
         self.snapshots: bool = opts.get(CONF_SNAPSHOTS, True)
+        self.open_view: str = notify_open_view(opts.get(CONF_NOTIFY_OPEN))
         # switches restore these (on by default once configured)
         self.notify_on = True
         self.announce_on = True
@@ -154,7 +159,9 @@ class RingExtras:
         except Exception as err:  # noqa: BLE001
             _LOGGER.info("%s: no picture for the ring history: %s", self.device.host, err)
             return None
-        name = dt_util.as_local(when).strftime("%Y%m%d-%H%M%S") + ".jpg"
+        return await self._write(dt_util.as_local(when).strftime("%Y%m%d-%H%M%S") + ".jpg", jpeg)
+
+    async def _write(self, name: str, jpeg: bytes) -> str | None:
         path = self.image_path(name)
 
         def write() -> None:
@@ -181,13 +188,15 @@ class RingExtras:
             "outcome": ring.get("outcome", OUTCOME_MISSED),
             "by": ring.get("by"),
             "image": self.image_url(ring.get("image")),
+            "photos": [self.image_url(p) for p in ring.get("photos") or []],
         }
 
     def _save(self) -> None:
         self._store.async_delay_save(lambda: {"rings": self.history}, 2)
 
     async def _prune(self, dropped: list[dict[str, Any]]) -> None:
-        paths = [self.image_path(r.get("image")) for r in dropped if r.get("image")]
+        names = [n for r in dropped for n in [r.get("image"), *(r.get("photos") or [])] if n]
+        paths = [self.image_path(n) for n in names]
 
         def remove() -> None:
             for path in paths:
@@ -247,6 +256,56 @@ class RingExtras:
         if self.notify_services and self.notify_on:
             await self._notify(ring)
 
+    # ------------------------------------------------- picture by hand
+
+    async def take_photo(self, by: str | None = None) -> dict[str, Any]:
+        """A picture asked for from the popup or a service, kept with the ring it belongs to.
+
+        Works even with the automatic ring pictures switched off: somebody asked
+        for this one.
+        """
+        if self.device.http.disabled:
+            raise ServiceValidationError("Pictures need the door station's HTTP API (the 'No HTTP API' option is on)")
+        if self._media_root() is None:
+            raise ServiceValidationError("Home Assistant has no media folder to keep the picture in")
+        try:
+            async with asyncio.timeout(SNAPSHOT_TIMEOUT):
+                jpeg = await self.device.http.snapshot(self.device.channel)
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(f"The door station did not send a picture: {err}") from err
+        now = dt_util.utcnow()
+        name = await self._write(dt_util.as_local(now).strftime("%Y%m%d-%H%M%S-%f")[:-3] + "-photo.jpg", jpeg)
+        if name is None:
+            raise HomeAssistantError("Could not save the picture (see the log)")
+        ring = self._ring_for_photo(now)
+        if ring is not None:
+            photos = ring.setdefault("photos", [])
+            photos.append(name)
+            if len(photos) > PHOTOS_PER_RING:
+                old = photos.pop(0)
+                await self._prune([{"image": old}])
+            if not ring.get("image"):
+                ring["image"] = name
+                photos.remove(name)
+            self._save()
+            self.device._refresh()  # noqa: SLF001
+        url = self.image_url(name)
+        self.hass.bus.async_fire(
+            EVENT_SNAPSHOT,
+            {"entry_id": self.device.entry.entry_id, "image": url, "ring": ring.get("time") if ring else None, "by": by},
+        )
+        _LOGGER.info("%s: picture saved: %s", self.device.host, name)
+        return {"image": url, "ring": ring.get("time") if ring else None}
+
+    def _ring_for_photo(self, now: datetime) -> dict[str, Any] | None:
+        ring = self._current
+        if ring is None or not self.history or self.history[0] is not ring:
+            return None
+        if self.device.call_state != "idle":
+            return ring
+        started = dt_util.parse_datetime(ring["time"])
+        return ring if started and now - started < timedelta(seconds=PHOTO_RING_WINDOW) else None
+
     # --------------------------------------------------------- notification
 
     def _action(self, key: str) -> str:
@@ -279,6 +338,10 @@ class RingExtras:
         url = self.image_url(ring.get("image"))
         if url:
             data["image"] = url
+        if self.open_view:
+            # tapping the notification opens the dashboard with the card (and its popup)
+            data["clickAction"] = self.open_view  # Android
+            data["url"] = self.open_view  # iOS
         return {"title": self.device.entry.title, "message": f"{t['ringing']} ({when})", "data": data}
 
     async def _notify(self, ring: dict[str, Any]) -> None:
@@ -371,6 +434,14 @@ class RingExtras:
                 await self.hass.services.async_call("media_player", "play_media", data, blocking=True)
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("%s: announcement on %s failed: %s", self.device.host, player, err)
+
+
+def notify_open_view(value: Any) -> str:
+    """'lovelace/domofon' or a full path; empty keeps the app's own default."""
+    view = str(value or "").strip()
+    if not view or view.startswith(("http://", "https://", "entityId:", "app://")):
+        return view
+    return view if view.startswith("/") else f"/{view}"
 
 
 def media_url_for_tts(engine: str, text: str, code: str | None) -> str:

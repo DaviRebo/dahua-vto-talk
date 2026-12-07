@@ -72,6 +72,7 @@
           "ring_entity": "Doorbell entity (shows the call popup)",
           "ring_timeout": "Ringing timeout (s)",
           "notify_services": "Phone notification when someone rings",
+          "notify_open_view": "Dashboard opened by tapping the notification",
           "open_door_entity": "What opens the gate (for the notification buttons)",
           "announce_players": "Doorbell on speakers",
           "announce_message": "Message on the speakers",
@@ -84,6 +85,7 @@
           "fix_sub_stream_audio": "WebRTC players cannot play the VTO's default PCM 16 kHz sound. Keeps the sub stream (subtype=1) audio on and in G.711A 8 kHz.",
           "ring_entity": "When it turns on (binary_sensor/input_boolean/switch), fires (event) or changes (sensor), every open Home Assistant screen with the card loaded shows the call popup. E.g. the doorbell/button sensor of the Dahua integration.",
           "notify_services": "Phones with the Home Assistant app. You get a picture from the gate and buttons: Leave at the door, Coming down, and with the gate set below also Let the courier in and Open gate (the iPhone asks for Face ID first).",
+          "notify_open_view": "For example lovelace/doorbell, the view with the card. The phone opens it with the popup, so you can answer right away. Empty = the app opens as usual.",
           "open_door_entity": "A button, lock, script or switch that opens the gate. Without it the notification has no opening buttons.",
           "announce_players": "Speakers (Sonos, Google, Alexa…) that say a TTS message when someone rings.",
           "announce_message": "Empty = \"Someone is at the gate.\" in Home Assistant's language.",
@@ -320,6 +322,20 @@
         "config_entry_id": {
           "name": "Door station",
           "description": "Only with several door stations."
+        }
+      }
+    },
+    "snapshot": {
+      "name": "Take a picture",
+      "description": "Saves a picture from the door station's camera. During a ring (or up to 10 minutes after it) it is kept with that ring in the history. Fires the dahua_vto_talk_snapshot event.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Door station",
+          "description": "Only with several door stations."
+        },
+        "by": {
+          "name": "Who took it",
+          "description": "Optional label, e.g. tablet."
         }
       }
     }

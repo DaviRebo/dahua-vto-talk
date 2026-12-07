@@ -12,7 +12,8 @@ without a SIP server and without Asterisk.
 
 On top of that you get a ready card, a "Someone is at the gate" popup for wall
 tablets, quick replies spoken at the gate, a courier autopilot, phone
-notifications with reply buttons, a ring history with pictures and a doorbell on
+notifications with reply buttons, a ring history with pictures (plus a
+**Picture** button to save a photo of who is at the gate) and a doorbell on
 your speakers.
 
 It was built on a **Dahua VTO2202F-P** (firmware 4.511), but it should work with
@@ -259,6 +260,13 @@ the notification disappears from the phones. Android shows the first three
 buttons (a system limit). The **"Ring notifications on the phone"** switch turns
 them off, e.g. at night.
 
+**Tap the notification to answer.** The notification only has quick replies;
+to talk, set **"Dashboard opened by tapping the notification"** to the view with
+the card, e.g. `lovelace/doorbell`. A tap then opens that view on the phone and
+the popup with **Answer** shows up there while it still rings (switch the popup
+on once on that phone with the bell chip of the card). Empty = the app opens as
+usual.
+
 ### Ring history
 
 <img src="docs/images/en/history.png" width="420" alt="Ring history in the card"> <img src="docs/images/en/history-picture.png" width="420" alt="A ring picture enlarged in the history">
@@ -274,6 +282,27 @@ of the last ring, and in its attributes `outcome`, `image` and the `history`
 list – for your own cards and automations. No pictures: untick **"Save a picture
 from the door station on every ring"** in the options. To clear it: the
 `dahua_vto_talk.clear_history` action.
+
+### Picture of who is at the gate
+
+<img src="docs/images/en/photo-button.png" width="420" alt="The Picture button in the call popup">
+
+While it rings and during a call, the card and the popup have a **Picture**
+button. One tap saves a picture from the door station's camera, e.g. the face
+of a visitor or a courier with the parcel. It goes to that ring in the history
+(small thumbnails under the ring; tap to enlarge) and to the media folder. You
+can take several pictures during one ring (up to 10). It works even with the
+automatic ring pictures switched off. Hide the button with
+`snapshot_button: false`.
+
+The same from an automation: the `dahua_vto_talk.snapshot` action. It returns
+the picture's address and fires the `dahua_vto_talk_snapshot` event (with
+`image`), so you can, for example, send the picture to Telegram.
+
+Keep in mind that the door camera usually sees the street and people who did
+not agree to be recorded. Check the rules where you live, keep the pictures
+only as long as you need them, and clear them with
+`dahua_vto_talk.clear_history`.
 
 ### Doorbell on speakers
 
@@ -476,6 +505,7 @@ popup appears while the HA app is open on the screen.
 - `dahua_vto_talk.ring`: show the "Someone is at the gate" popup on all screens
 - `dahua_vto_talk.dismiss`: close the popup / end the ringing
 - `dahua_vto_talk.reply`: quick reply at the gate (`reply: courier | leave | coming | open`), like the notification buttons
+- `dahua_vto_talk.snapshot`: save a picture from the door station now (kept with the current ring); returns `image`, fires `dahua_vto_talk_snapshot`
 - `dahua_vto_talk.clear_history`: clear the ring history and its pictures
 
 ## Options (Configure)
@@ -484,6 +514,7 @@ popup appears while the HA app is open on the screen.
 |---|---|---|
 | Doorbell entity | – | Shows the "Someone is at the gate" popup, records the ring in the history. |
 | Phone notification when someone rings | – | Phones with the HA app: picture and reply buttons. |
+| Dashboard opened by tapping the notification | – | E.g. `lovelace/doorbell`: a tap opens the card with the popup, so you can answer. |
 | What opens the gate | – | For "Let the courier in" and "Open gate" in the notification. |
 | Doorbell on speakers | – | Speakers that say "Someone is at the gate". |
 | Save a picture on every ring | yes | Pictures for the history (last 50). |
@@ -539,6 +570,7 @@ GO2RTC_BIN=/path/to/go2rtc pytest tests        # + comparison with real go2rtc
 npm i jsdom && node tests/js/card.test.js      # card: resampler, buttons, camera
 node tests/js/quick_replies.test.js            # quick replies (TTS, gate)
 node tests/js/history.test.js                  # ring history in the card
+node tests/js/photo.test.js                    # Picture button, pictures in the history
 ```
 
 ## Authors

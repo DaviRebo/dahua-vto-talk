@@ -827,6 +827,88 @@ async def test_notification_without_gate_has_no_open_buttons(hass: HomeAssistant
     await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert [a["title"] for a in notes[0]["data"]["actions"]] == ["Leave at the door", "Coming down"]
+    # nothing set: tapping the notification opens the app as before
+    assert "clickAction" not in notes[0]["data"] and "url" not in notes[0]["data"]
+
+
+async def test_notification_opens_the_doorbell_view(hass: HomeAssistant, vto: FakeVto, tmp_path) -> None:
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    notes = _capture(hass, "notify", "mobile_app_x")
+    await setup_entry(hass, vto, {"notify_services": ["notify.mobile_app_x"], "notify_open_view": " lovelace/domofon "})
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert notes[0]["data"]["clickAction"] == "/lovelace/domofon"
+    assert notes[0]["data"]["url"] == "/lovelace/domofon"
+
+
+def test_notify_open_view_paths() -> None:
+    from custom_components.dahua_vto_talk.ring_extras import notify_open_view  # noqa: PLC0415
+
+    assert notify_open_view(None) == ""
+    assert notify_open_view("") == ""
+    assert notify_open_view("/lovelace/x") == "/lovelace/x"
+    assert notify_open_view("dashboard-door/0") == "/dashboard-door/0"
+    assert notify_open_view("https://example.org/x") == "https://example.org/x"
+
+
+async def test_photo_by_hand_goes_to_the_ring(hass: HomeAssistant, vto: FakeVto, tmp_path) -> None:
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    entry = await setup_entry(hass, vto)
+    extras = entry.runtime_data.extras
+    events: list = []
+    hass.bus.async_listen("dahua_vto_talk_snapshot", lambda e: events.append(e.data))
+
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    first = await hass.services.async_call(DOMAIN, "snapshot", {"by": "card"}, blocking=True, return_response=True)
+    await hass.services.async_call(DOMAIN, "snapshot", {}, blocking=True)
+    await hass.async_block_till_done()
+    assert first["image"].startswith(f"/media/local/dahua_vto_talk/{SERIAL.lower()}/")
+    assert first["image"].endswith("-photo.jpg")
+    assert first["ring"] == extras.history[0]["time"]
+    assert len(extras.history) == 1 and len(extras.history[0]["photos"]) == 2
+    state = hass.states.get(entity(hass, "sensor", "last_ring"))
+    assert state.attributes["history"][0]["photos"][0] == first["image"]
+    assert events[0]["by"] == "card" and events[0]["entry_id"] == entry.entry_id
+    assert vto.snapshots == 3
+    assert len(list((tmp_path / "dahua_vto_talk").rglob("*.jpg"))) == 3
+
+    # long after the ring: the picture is kept, but no ring gets it
+    await hass.services.async_call(DOMAIN, "dismiss", {}, blocking=True)
+    extras.history[0]["time"] = "2020-01-01T00:00:00+00:00"
+    late = await hass.services.async_call(DOMAIN, "snapshot", {}, blocking=True, return_response=True)
+    assert late["ring"] is None and len(extras.history[0]["photos"]) == 2
+
+    # clearing the history removes the ring's pictures too
+    await hass.services.async_call(DOMAIN, "clear_history", {}, blocking=True)
+    assert len(list((tmp_path / "dahua_vto_talk").rglob("*.jpg"))) == 1
+
+
+async def test_photo_by_hand_with_ring_pictures_off(hass: HomeAssistant, vto: FakeVto, tmp_path) -> None:
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    entry = await setup_entry(hass, vto, {"ring_snapshots": False})
+    extras = entry.runtime_data.extras
+    await hass.services.async_call(DOMAIN, "ring", {}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert extras.history[0]["image"] is None and vto.snapshots == 0
+    result = await hass.services.async_call(DOMAIN, "snapshot", {}, blocking=True, return_response=True)
+    # asked for by hand, so it is taken anyway and becomes the ring's picture
+    assert extras.history[0]["image"] and extras.history[0].get("photos") == []
+    assert result["image"].endswith(extras.history[0]["image"])
+
+
+async def test_photo_by_hand_without_http_api(hass: HomeAssistant, vto: FakeVto, tmp_path) -> None:
+    from homeassistant.exceptions import ServiceValidationError  # noqa: PLC0415
+
+    hass.config.media_dirs = {"local": str(tmp_path)}
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={**entry_data(vto), "no_http_api": True}, unique_id=SERIAL, title="VTO2202F"
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(DOMAIN, "snapshot", {}, blocking=True)
 
 
 async def test_reply_without_tts_does_not_open_the_gate(hass: HomeAssistant, vto: FakeVto, monkeypatch) -> None:

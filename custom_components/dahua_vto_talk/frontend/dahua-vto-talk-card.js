@@ -16,6 +16,9 @@
  *   type: custom:webrtc-camera            # built-in camera view (e.g. a light
  *   url: domofon_sub                      # sub stream via go2rtc / WebRTC)
  * open_door_entity: button.domofon_open_door   # optional
+ * snapshot_button: false                 # hide the "Picture" button (shown while it
+ *                                         # rings and during a call; the picture goes
+ *                                         # to the ring history)
  * quick_replies: true                     # optional: ready-made Polish/English
  *                                         # buttons, or your own list:
  *   - name: Wpuść kuriera                 #   button label
@@ -44,7 +47,7 @@
  * open, hang up. Other phones/tablets stay quiet.
  */
 
-const CARD_VERSION = "0.4.8";
+const CARD_VERSION = "0.4.9";
 
 // One id per open page: tells "answered here" from "answered on another screen".
 const CLIENT_ID = `c${Math.random().toString(36).slice(2, 10)}`;
@@ -216,6 +219,10 @@ const TEXT = {
       courier: "Wpuszczony kurier", leave: "Zostaw pod drzwiami", coming: "Zaraz schodzę", open: "Otwarta furtka",
     },
     by_phone: "z telefonu",
+    photo: "Zdjęcie",
+    photo_saved: "Zapisane",
+    photo_hint: "Zapisz zdjęcie tego, kto stoi przy furtce (trafia do historii dzwonków)",
+    photos_more: "zdjęcia zrobione w trakcie",
   },
   en: {
     talk: "Talk",
@@ -288,6 +295,10 @@ const TEXT = {
       courier: "Courier let in", leave: "Leave at the door", coming: "Coming down", open: "Gate opened",
     },
     by_phone: "from the phone",
+    photo: "Picture",
+    photo_saved: "Saved",
+    photo_hint: "Save a picture of who is at the gate (kept in the ring history)",
+    photos_more: "pictures taken during the call",
   },
 };
 
@@ -492,6 +503,9 @@ class DahuaVtoTalkCard extends HTMLElement {
           border: 0; padding: 0; cursor: zoom-in; display: grid; place-items: center; color: #777; }
         .hthumb.none { cursor: default; background: var(--secondary-background-color, #333); }
         .htxt { flex: 1; min-width: 0; }
+        .hphotos { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+        .hmini { width: 44px; height: 28px; border-radius: 6px; border: 0; padding: 0; cursor: zoom-in;
+          background: #000 center/cover no-repeat; }
         .htime { font-size: 15px; font-weight: 600; }
         .hout { font-size: 13px; color: var(--secondary-text-color); display: flex; gap: 6px; align-items: center; margin-top: 2px; }
         .hout ha-icon { --mdc-icon-size: 16px; }
@@ -587,6 +601,7 @@ class DahuaVtoTalkCard extends HTMLElement {
           ${ctl("mute", "", "mdi:microphone", t.mic_on)}
           ${c.open_door_entity ? ctl("open", "open", "mdi:lock-open-variant", t.open) : ""}
           ${this._courierEntity() ? ctl("courier", "courier", "mdi:package-variant-closed", t.courier_off, `title="${t.courier_hint}"`) : ""}
+          ${c.snapshot_button !== false ? ctl("photo", "photo", "mdi:camera", t.photo, `title="${t.photo_hint}"`) : ""}
           ${ctl("hangup", "red big", "mdi:phone-hangup", t.hangup)}
         </div>
         ${this._replies().length ? `<div class="replies" id="replies">
@@ -613,6 +628,8 @@ class DahuaVtoTalkCard extends HTMLElement {
     }
     const open = $("open");
     if (open) open.addEventListener("click", () => this._openDoor());
+    const photo = $("photo");
+    if (photo) photo.addEventListener("click", () => this._takePhoto(photo));
     const courier = $("courier");
     if (courier) {
       courier.addEventListener("click", () => {
@@ -772,6 +789,7 @@ class DahuaVtoTalkCard extends HTMLElement {
     show("talk", !ringing && !inCall);
     show("mute", inCall);
     show("hangup", inCall);
+    show("photo", ringing || inCall);
     talk.classList.toggle("talking", this._state !== "idle");
     talk.classList.toggle("busy", this._state === "connecting");
     if (this._config.mode !== "hold") {
@@ -1450,8 +1468,12 @@ class DahuaVtoTalkCard extends HTMLElement {
       const thumb = r.image
         ? `<button class="hthumb" data-img="${esc(r.image)}" data-src="${esc(r.image)}"></button>`
         : `<span class="hthumb none"><ha-icon icon="mdi:image-off-outline"></ha-icon></span>`;
+      const photos = Array.isArray(r.photos) ? r.photos.filter(Boolean) : [];
+      const extra = photos.length
+        ? `<div class="hphotos" title="${t.photos_more}">${photos.map((p) => `<button class="hmini" data-img="${esc(p)}" data-src="${esc(p)}"></button>`).join("")}</div>`
+        : "";
       return `<div class="hrow">${thumb}<div class="htxt"><div class="htime">${day(d)}, ${d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}</div>`
-        + `<div class="hout ${cls}"><ha-icon icon="${ic}"></ha-icon><span>${esc(label)}</span></div></div></div>`;
+        + `<div class="hout ${cls}"><ha-icon icon="${ic}"></ha-icon><span>${esc(label)}</span></div>${extra}</div></div>`;
     }).join("");
     for (const b of list.querySelectorAll("[data-src]")) {
       this._signed(b.dataset.src).then((url) => { if (url) b.style.backgroundImage = `url("${url}")`; });
@@ -1569,6 +1591,29 @@ class DahuaVtoTalkCard extends HTMLElement {
       this._render();
     } finally {
       if (button) button.classList.remove("busy");
+    }
+  }
+
+  async _takePhoto(button) {
+    if (!button || button.classList.contains("busy")) return;
+    const label = this.shadowRoot.getElementById("photolb");
+    button.classList.add("busy");
+    try {
+      await this._hass.callService("dahua_vto_talk", "snapshot", Object.assign(
+        { by: "card" },
+        this._config.entry_id ? { config_entry_id: this._config.entry_id } : {},
+      ));
+      button.classList.add("on");
+      if (label) label.textContent = this._t.photo_saved;
+      setTimeout(() => {
+        button.classList.remove("on");
+        if (label) label.textContent = this._t.photo;
+      }, 2000);
+    } catch (e) {
+      this._error = `${this._t.photo}: ${(e && e.message) || e}`;
+      this._render();
+    } finally {
+      button.classList.remove("busy");
     }
   }
 

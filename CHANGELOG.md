@@ -1,5 +1,26 @@
 # Zmiany
 
+## 0.4.9
+- **Przycisk „Zdjęcie” w okienku i karcie** (kiedy dzwoni i w trakcie
+  rozmowy): zapisuje zdjęcie z kamery domofonu, np. gościa albo kuriera z
+  paczką. Trafia do tego dzwonka w historii (miniatury pod dzwonkiem, do 10
+  na dzwonek) i do folderu multimediów. Działa też przy wyłączonych
+  automatycznych zdjęciach. Ukrycie: `snapshot_button: false`.
+- Nowa akcja `dahua_vto_talk.snapshot` (zwraca adres zdjęcia) i zdarzenie
+  `dahua_vto_talk_snapshot` – do automatyzacji, np. wysyłki na Telegram.
+- **Odbieranie z powiadomienia:** nowa opcja „Widok otwierany po kliknięciu
+  powiadomienia” (np. `lovelace/domofon`). Kliknięcie otwiera kartę z
+  okienkiem i można od razu odebrać. Puste = jak dotąd.
+- Bez zmian dla istniejących instalacji: nowa opcja jest pusta, a przycisk
+  pokazuje się tylko przy dzwonku i rozmowie.
+
+**English:** a **Picture** button in the popup and the card while it rings and
+during a call (kept with the ring in the history; hide with
+`snapshot_button: false`), the `dahua_vto_talk.snapshot` action and
+`dahua_vto_talk_snapshot` event, and a "Dashboard opened by tapping the
+notification" option, so a tap on the phone notification opens the card and
+you can answer. Requested in issue #5 and on Facebook.
+
 ## 0.4.8
 - **Domofony z „Auto Redirect to HTTPS”** (np. VTO2211G-WP na 4.700/4.8xx):
   integracja sama idzie za przekierowaniem z portu 80 na HTTPS i zapamiętuje

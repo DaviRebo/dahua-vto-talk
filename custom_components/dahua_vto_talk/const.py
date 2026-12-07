@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "dahua_vto_talk"
-VERSION = "0.4.8"
+VERSION = "0.4.9"
 
 CONF_RTSP_PORT = "rtsp_port"
 CONF_HTTP_PORT = "http_port"
@@ -73,8 +73,12 @@ CONF_OPEN_DOOR_ENTITY = "open_door_entity"
 CONF_ANNOUNCE_PLAYERS = "announce_players"
 CONF_ANNOUNCE_MESSAGE = "announce_message"
 CONF_SNAPSHOTS = "ring_snapshots"
+CONF_NOTIFY_OPEN = "notify_open_view"  # dashboard opened by tapping the notification
 
 HISTORY_MAX = 50  # rings kept (with their pictures)
+PHOTOS_PER_RING = 10  # pictures taken by hand during one ring
+PHOTO_RING_WINDOW = 600  # s: a picture taken this long after a ring belongs to it
+EVENT_SNAPSHOT = "dahua_vto_talk_snapshot"
 HISTORY_ATTR_MAX = 20  # rings listed in the "last ring" sensor's attributes
 RING_REPEAT_WINDOW = 20  # s: pressing again while it rings is the same visitor
 NOTIFY_ACTION_PREFIX = "DVTO"
