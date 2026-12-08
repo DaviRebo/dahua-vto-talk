@@ -28,7 +28,7 @@
  *   - name: Gong                          #   or play any media instead of TTS:
  *     media: media-source://media_source/local/gong.mp3
  * reply_language: en                      # optional; default: the integration's
- *                                         # "Gate message language" select (pl/en/de/es);
+ *                                         # "Gate message language" select (pl/en/de/es/it);
  *                                         # own messages can be {pl: ..., en: ...}
  * tts_engine: tts.google_translate_pl_pl  # optional; default: first tts.* entity
  * courier_auto: false                     # hide the "courier autopilot" toggle
@@ -300,6 +300,82 @@ const TEXT = {
     photo_hint: "Save a picture of who is at the gate (kept in the ring history)",
     photos_more: "pictures taken during the call",
   },
+  it: {
+    talk: "Parla",
+    door: "Cancello",
+    answer: "Rispondi",
+    decline: "Rifiuta",
+    hangup: "Riaggancia",
+    mic_on: "Microfono",
+    mic_off: "Microfono spento",
+    mic_muted: "Muto",
+    listen_short: "Audio",
+    sound_on: "Audio attivo",
+    live: "live",
+    muted_short: "muto",
+    ringing: "Qualcuno è al cancello",
+    in_call: "Chiamata",
+    answered_elsewhere: "Risposto da un altro schermo",
+    close: "Chiudi",
+    popup_on: "popup",
+    popup_off: "no popup",
+    popup_hint: "Popup \"Stanno suonando\" su questo dispositivo (on/off)",
+    popup_no_cam: "Nessuna anteprima nel popup: apri una volta su questo dispositivo la card del citofono con una telecamera e call_popup: true.",
+    stop: "Stop",
+    hold: "Tieni premuto per parlare",
+    open: "Apri cancello",
+    courier_on: "Automatico: on",
+    courier_off: "Automatico: off",
+    courier_hint: "Risposta automatica per il corriere: risponde al campanello con \"lasci il pacco davanti alla porta\" (non apre mai il cancello)",
+    no_tts: "Nessun motore TTS: aggiungi un'integrazione TTS o imposta tts_engine nella card.",
+    replies: [
+      { key: "courier", name: "Fai entrare il corriere", icon: "mdi:package-variant", open_door: true },
+      { key: "leave", name: "Lascia davanti alla porta", icon: "mdi:package-down" },
+      { key: "coming", name: "Arrivo subito", icon: "mdi:run-fast" },
+    ],
+    tts_no_lang: "Il motore TTS {engine} non parla questa lingua ({lang}). Scegli un'altra lingua o imposta tts_engine.",
+    connecting: "Connessione al videocitofono…",
+    listen: "Audio del cancello",
+    talking: "In conversazione",
+    idle: "Pronto",
+    mic_denied: "Accesso al microfono negato. Consenti il microfono per questa pagina / app (serve HTTPS).",
+    no_https: "Il microfono funziona solo via HTTPS (o localhost).",
+    not_setup: "Dahua VTO Talk non è configurato.",
+    packets: "pacchetti",
+    gaps: "buchi",
+    boost: "amplificazione",
+    ended: "Chiamata terminata",
+    no_entity: "Entità telecamera non trovata",
+    sent: "Inviato",
+    loudest: "picco",
+    silent: "⚠ il microfono ha dato silenzio – controlla il permesso del microfono o prova Safari",
+    playback: "▶ Riascolta cosa è arrivato al cancello",
+    no_recording: "Nessuna registrazione (aggiorna l'integrazione e riavvia HA)",
+    diag_no_video: "🔊 nessun player video trovato nell'anteprima",
+    tap_again: "Anteprima passata a WebRTC – tocca 🔊 ancora una volta per attivare l'audio",
+    diag_audio: "traccia audio",
+    diag_muted: "muto",
+    diag_volume: "volume",
+    diag_paused: "in pausa",
+    diag_playing: "in riproduzione",
+    yes: "sì",
+    no: "no",
+    history: "storico",
+    history_title: "Storico squilli",
+    history_empty: "Non ha ancora suonato nessuno.",
+    history_hint: "Chi ha suonato e quando",
+    today: "oggi",
+    yesterday: "ieri",
+    outcome: {
+      missed: "Persa", answered: "Risposta", declined: "Rifiutata", auto: "Risposta automatica corriere",
+      courier: "Corriere fatto entrare", leave: "Lascia davanti alla porta", coming: "Arrivo subito", open: "Cancello aperto",
+    },
+    by_phone: "dal telefono",
+    photo: "Foto",
+    photo_saved: "Salvata",
+    photo_hint: "Salva una foto di chi è al cancello (tenuta nello storico squilli)",
+    photos_more: "foto scattate durante la chiamata",
+  },
 };
 
 class DahuaVtoTalkCard extends HTMLElement {
@@ -377,7 +453,7 @@ class DahuaVtoTalkCard extends HTMLElement {
 
   get _t() {
     const lang = (this._hass && this._hass.language) || "en";
-    return TEXT[lang.startsWith("pl") ? "pl" : "en"];
+    return TEXT[String(lang).slice(0, 2)] || TEXT.en;
   }
 
   connectedCallback() {
@@ -1641,6 +1717,8 @@ const REPLY_TEXT = {
         leave: "Bitte legen Sie das Paket vor die Tür. Danke!", coming: "Guten Tag, ich komme sofort." },
   es: { label: "ES", courier: "La puerta está abierta. Por favor, deje el paquete en la puerta. ¡Gracias!",
         leave: "Por favor, deje el paquete en la puerta. ¡Gracias!", coming: "Hola, ya voy." },
+  it: { label: "IT", courier: "Il cancello è aperto. Per favore lasci il pacco davanti alla porta. Grazie!",
+        leave: "Per favore lasci il pacco davanti alla porta. Grazie!", coming: "Buongiorno, arrivo subito." },
 };
 
 

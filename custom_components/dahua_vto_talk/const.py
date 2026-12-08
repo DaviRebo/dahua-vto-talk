@@ -34,7 +34,7 @@ CALL_STATES = [CALL_IDLE, CALL_RINGING, CALL_ANSWERED]
 RINGTONES = ["dingdong", "bells", "marimba", "drop", "harp", "off"]
 
 # language of the card's quick replies spoken at the gate (TTS language codes)
-REPLY_LANGUAGES = ["pl", "en", "de", "es"]
+REPLY_LANGUAGES = ["pl", "en", "de", "es", "it"]
 
 # what the "courier autopilot" switch says at the gate when someone rings
 COURIER_AUTO_TEXT = {
@@ -42,6 +42,7 @@ COURIER_AUTO_TEXT = {
     "en": "Hello. Please leave the parcel at the door. Thank you!",
     "de": "Guten Tag. Bitte legen Sie das Paket vor die Tür. Danke!",
     "es": "Hola. Por favor, deje el paquete en la puerta. ¡Gracias!",
+    "it": "Buongiorno. Per favore lasci il pacco davanti alla porta. Grazie!",
 }
 # seconds between the ring and the message: let the courier step back from the button
 COURIER_AUTO_DELAY = 2.0
@@ -105,6 +106,11 @@ REPLY_TEXT = {
         "leave": "Por favor, deje el paquete en la puerta. ¡Gracias!",
         "coming": "Hola, ya voy.",
     },
+    "it": {
+        "courier": "Il cancello è aperto. Per favore lasci il pacco davanti alla porta. Grazie!",
+        "leave": "Per favore lasci il pacco davanti alla porta. Grazie!",
+        "coming": "Buongiorno, arrivo subito.",
+    },
 }
 
 # texts for the household (notification, speakers): Home Assistant's language
@@ -144,6 +150,15 @@ HOUSE_TEXT = {
         "coming": "Ya voy",
         "open": "Abrir la puerta",
         "auto": "El piloto automático respondió",
+    },
+    "it": {
+        "ringing": "Qualcuno è al cancello",
+        "announce": "Qualcuno è al cancello.",
+        "courier": "Fai entrare il corriere",
+        "leave": "Lascia davanti alla porta",
+        "coming": "Arrivo subito",
+        "open": "Apri cancello",
+        "auto": "Ha risposto la risposta automatica per il corriere",
     },
 }
 

@@ -1,0 +1,354 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Videocitofono Dahua (VTO)",
+        "description": "Indirizzo e accesso del videocitofono stesso (gli stessi della sua pagina web).",
+        "data": {
+          "host": "Indirizzo (IP)",
+          "username": "Nome utente",
+          "password": "Password",
+          "onvif_username": "Accesso separato per parlare (utente ONVIF)",
+          "onvif_password": "Password di quell'utente ONVIF",
+          "no_http_api": "Senza API HTTP (solo conversazione)",
+          "rtsp_port": "Porta RTSP",
+          "http_port": "Porta HTTP",
+          "channel": "Canale"
+        },
+        "data_description": {
+          "onvif_username": "Lascia vuoto se lo stesso accesso funziona ovunque. Compilalo quando il videocitofono ha un elenco separato di \"utenti ONVIF\" con un'altra password, ad es. firmware più recenti 4.800: sopra l'account della pagina web, qui l'account ONVIF.",
+          "onvif_password": "Solo insieme all'accesso ONVIF separato.",
+          "no_http_api": "Spunta solo se il videocitofono rifiuta l'accesso all'API HTTP mentre la conversazione funziona. In quel caso l'integrazione non imposta l'audio da sola e non scatta foto per lo storico: imposta una volta il codec audio su G.711A, 8000 Hz nella pagina web del videocitofono."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifica le impostazioni del videocitofono",
+        "data": {
+          "host": "Indirizzo (IP)",
+          "username": "Nome utente",
+          "password": "Password",
+          "onvif_username": "Accesso separato per parlare (utente ONVIF)",
+          "onvif_password": "Password di quell'utente ONVIF",
+          "no_http_api": "Senza API HTTP (solo conversazione)",
+          "rtsp_port": "Porta RTSP",
+          "http_port": "Porta HTTP",
+          "channel": "Canale"
+        },
+        "data_description": {
+          "onvif_username": "Lascia vuoto se lo stesso accesso funziona ovunque. Compilalo quando il videocitofono ha un elenco separato di \"utenti ONVIF\" con un'altra password, ad es. firmware più recenti 4.800: sopra l'account della pagina web, qui l'account ONVIF.",
+          "onvif_password": "Solo insieme all'accesso ONVIF separato.",
+          "no_http_api": "Spunta solo se il videocitofono rifiuta l'accesso all'API HTTP mentre la conversazione funziona. In quel caso l'integrazione non imposta l'audio da sola e non scatta foto per lo storico: imposta una volta il codec audio su G.711A, 8000 Hz nella pagina web del videocitofono."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile raggiungere il videocitofono via RTSP.",
+      "invalid_auth": "Il videocitofono ha rifiutato nome utente o password.",
+      "no_backchannel": "Il videocitofono non offre una traccia audio di ritorno ONVIF (backchannel).",
+      "onvif_auth": "Il videocitofono accetta questo accesso per l'immagine, ma il canale di conversazione (ONVIF) ha un proprio elenco utenti. Inserisci qui sotto un utente e una password ONVIF separati (Impostazioni dispositivo → Utenti ONVIF nella pagina web del videocitofono), oppure aggiungi lì un utente con esattamente lo stesso nome e la stessa password.",
+      "http_auth": "La conversazione funziona (RTSP ha accettato l'accesso), ma il videocitofono ha rifiutato l'accesso all'API HTTP che l'integrazione usa per le impostazioni audio. Nella pagina web del videocitofono controlla: 1. modalità di autenticazione impostata su Compatibilità, non Sicurezza (Rete → Servizi di base o Sistema → Sicurezza), 2. MD5 selezionato tra gli algoritmi di autenticazione, 3. servizio CGI attivo (Sistema → Sicurezza → Servizio di sistema). Poi riavvia il videocitofono. Sopra usa l'account della pagina web (di solito admin). Se non funziona, spunta qui sotto \"Senza API HTTP (solo conversazione)\" e imposta il codec audio su G.711A nella pagina web del videocitofono.",
+      "invalid_onvif_auth": "Il videocitofono ha rifiutato l'accesso ONVIF separato. Controlla nome e password nell'elenco utenti ONVIF della pagina web del videocitofono."
+    },
+    "abort": {
+      "already_configured": "Già configurato",
+      "reconfigure_successful": "Salvato"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Impostazioni conversazione",
+        "data": {
+          "force_codec_before_talk": "Imposta G.711A 8 kHz prima di ogni conversazione",
+          "watchdog_interval": "Intervallo di controllo del codec (s)",
+          "cancel_call_entity": "Pulsante che annulla la chiamata del VTO (premuto prima di parlare)",
+          "packet_bytes": "Dimensione pacchetto RTP (byte)",
+          "zero_timestamp": "Timestamp RTP sempre 0 (stile go2rtc)",
+          "l16_little_endian": "L16 little-endian (solo se il VTO resta su L16)",
+          "setup_receive_audio": "Esegui SETUP anche della traccia microfono del videocitofono",
+          "subtype": "Stream RTSP (0 principale, 1 secondario)",
+          "restore_codec_after_talk": "Ripristina il codec originale dopo la conversazione (per DMSS)",
+          "fix_sub_stream_audio": "Audio stream secondario: anche G.711A (per un'anteprima WebRTC)",
+          "ring_entity": "Entità campanello (mostra il popup di chiamata)",
+          "ring_timeout": "Durata squillo (s)",
+          "notify_services": "Notifica sul telefono quando suonano",
+          "notify_open_view": "Dashboard aperta toccando la notifica",
+          "open_door_entity": "Cosa apre il cancello (per i pulsanti della notifica)",
+          "announce_players": "Campanello sugli altoparlanti",
+          "announce_message": "Messaggio sugli altoparlanti",
+          "ring_snapshots": "Salva una foto dal videocitofono a ogni squillo (storico)"
+        },
+        "data_description": {
+          "packet_bytes": "1024 è quello che go2rtc invia ai videocitofoni Dahua. Più piccolo = meno ritardo.",
+          "cancel_call_entity": "Per esempio il pulsante 'Cancel Call' dell'integrazione Dahua.",
+          "restore_codec_after_talk": "Se DMSS gracchia con G.711A: G.711A solo mentre parla Home Assistant. Disattiva il controllo del codec.",
+          "fix_sub_stream_audio": "I player WebRTC non riproducono l'audio PCM 16 kHz predefinito del VTO. Mantiene l'audio dello stream secondario (subtype=1) attivo e in G.711A 8 kHz.",
+          "ring_entity": "Quando si accende (binary_sensor/input_boolean/switch), scatta (event) o cambia (sensor), ogni schermata di Home Assistant aperta con la card caricata mostra il popup di chiamata. Ad es. il sensore campanello/pulsante dell'integrazione Dahua.",
+          "notify_services": "Telefoni con l'app Home Assistant. Ricevi una foto dal cancello e i pulsanti: Lascia davanti alla porta, Arrivo subito e, con il cancello impostato qui sotto, anche Fai entrare il corriere e Apri cancello (l'iPhone chiede prima il Face ID).",
+          "notify_open_view": "Per esempio lovelace/citofono, la vista con la card. Il telefono la apre con il popup, così rispondi subito. Vuoto = l'app si apre come al solito.",
+          "open_door_entity": "Un pulsante, serratura, script o interruttore che apre il cancello. Senza, la notifica non ha pulsanti di apertura.",
+          "announce_players": "Altoparlanti (Sonos, Google, Alexa…) che dicono un messaggio TTS quando suonano.",
+          "announce_message": "Vuoto = \"Qualcuno è al cancello.\" nella lingua di Home Assistant.",
+          "ring_snapshots": "Le foto vanno nella cartella media (Media → I miei media → dahua_vto_talk), vengono tenute le ultime 50."
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "test_tone": {
+        "name": "Tono di prova"
+      },
+      "test_tone_http": {
+        "name": "Tono di prova (HTTP postAudio)"
+      },
+      "test_tone_small_packets": {
+        "name": "Tono di prova (pacchetti da 20 ms)"
+      },
+      "fix_codec": {
+        "name": "Imposta ora il codec G.711A"
+      },
+      "stop_talk": {
+        "name": "Smetti di parlare"
+      }
+    },
+    "sensor": {
+      "talk_status": {
+        "name": "Conversazione",
+        "state": {
+          "idle": "Inattivo",
+          "connecting": "Connessione",
+          "talking": "In conversazione",
+          "playing": "Riproduzione",
+          "error": "Errore"
+        }
+      },
+      "main_codec": {
+        "name": "Codec audio stream principale"
+      },
+      "backchannel_format": {
+        "name": "Formato traccia di conversazione"
+      },
+      "sub_stream_audio": {
+        "name": "Audio stream secondario"
+      },
+      "talk_report": {
+        "name": "Rapporto card: conversazione"
+      },
+      "preview_report": {
+        "name": "Rapporto card: anteprima"
+      },
+      "codec_reverts": {
+        "name": "Ripristini del codec"
+      },
+      "call_state": {
+        "name": "Chiamata",
+        "state": {
+          "idle": "Inattiva",
+          "ringing": "Squilla",
+          "answered": "Risposta"
+        }
+      },
+      "last_ring": {
+        "name": "Ultimo squillo",
+        "state_attributes": {
+          "outcome": {
+            "name": "Esito",
+            "state": {
+              "missed": "Persa",
+              "answered": "Risposta",
+              "declined": "Rifiutata",
+              "auto": "Risposta automatica corriere",
+              "courier": "Corriere fatto entrare",
+              "leave": "Lascia davanti alla porta",
+              "coming": "Arrivo subito",
+              "open": "Cancello aperto"
+            }
+          }
+        }
+      }
+    },
+    "switch": {
+      "keep_codec": {
+        "name": "Mantieni codec G.711A"
+      },
+      "courier_auto": {
+        "name": "Risposta automatica corriere"
+      },
+      "notify_phone": {
+        "name": "Notifiche di squillo sul telefono"
+      },
+      "announce": {
+        "name": "Campanello sugli altoparlanti"
+      }
+    },
+    "number": {
+      "talk_gain": {
+        "name": "Guadagno conversazione"
+      },
+      "preview_gain": {
+        "name": "Amplificazione audio anteprima"
+      },
+      "ring_volume": {
+        "name": "Volume suoneria"
+      }
+    },
+    "select": {
+      "ringtone": {
+        "name": "Suoneria",
+        "state": {
+          "dingdong": "Din-don",
+          "bells": "Campane",
+          "marimba": "Marimba",
+          "drop": "Gocce",
+          "harp": "Arpa",
+          "off": "Spenta"
+        }
+      },
+      "reply_language": {
+        "name": "Lingua dei messaggi al cancello",
+        "state": {
+          "pl": "Polacco",
+          "en": "Inglese",
+          "de": "Tedesco",
+          "es": "Spagnolo",
+          "it": "Italiano"
+        }
+      }
+    }
+  },
+  "services": {
+    "play_test_tone": {
+      "name": "Riproduci tono di prova",
+      "description": "Emette un bip dall'altoparlante del videocitofono per verificare il canale di conversazione.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "Serve solo con più di un videocitofono."
+        },
+        "seconds": {
+          "name": "Secondi",
+          "description": "Durata"
+        },
+        "frequency": {
+          "name": "Frequenza",
+          "description": "Hz"
+        },
+        "transport": {
+          "name": "Trasporto",
+          "description": "rtsp = backchannel (consigliato), http = audio.cgi postAudio"
+        },
+        "packet_bytes": {
+          "name": "Byte per pacchetto",
+          "description": "160/320/512/1024"
+        },
+        "zero_timestamp": {
+          "name": "Timestamp zero",
+          "description": "Stile go2rtc"
+        }
+      }
+    },
+    "play_media": {
+      "name": "Riproduci media al cancello",
+      "description": "Riproduce un file, un URL o un TTS dall'altoparlante del videocitofono.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "Serve solo con più di un videocitofono."
+        },
+        "media_content_id": {
+          "name": "Media",
+          "description": "media-source://... / http(s)://..."
+        }
+      }
+    },
+    "fix_codec": {
+      "name": "Imposta codec G.711A",
+      "description": "Imposta l'audio dello stream principale su G.711A 8 kHz e riporta il formato della traccia di conversazione.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "Serve solo con più di un videocitofono."
+        }
+      }
+    },
+    "stop": {
+      "name": "Smetti di parlare",
+      "description": "Chiude il canale di conversazione.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Voce di configurazione",
+          "description": "Serve solo con più di un videocitofono."
+        }
+      }
+    },
+    "ring": {
+      "name": "Mostra il popup di chiamata",
+      "description": "Mostra \"stanno suonando\" su ogni schermata di Home Assistant aperta che ha la card caricata.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Videocitofono",
+          "description": "Solo con più videocitofoni."
+        }
+      }
+    },
+    "dismiss": {
+      "name": "Chiudi il popup di chiamata",
+      "description": "Termina lo squillo / la chiamata e chiude il popup ovunque.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Videocitofono",
+          "description": "Solo con più videocitofoni."
+        }
+      }
+    },
+    "reply": {
+      "name": "Risposta rapida al cancello",
+      "description": "Riproduce un messaggio pronto dall'altoparlante del videocitofono (come i pulsanti nella card e nella notifica). \"Fai entrare il corriere\" e \"Apri cancello\" aprono il cancello impostato nelle opzioni dell'integrazione.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Videocitofono",
+          "description": "Solo con più videocitofoni."
+        },
+        "reply": {
+          "name": "Risposta",
+          "description": "Quale messaggio."
+        }
+      }
+    },
+    "clear_history": {
+      "name": "Cancella lo storico degli squilli",
+      "description": "Rimuove l'elenco degli squilli e le relative foto.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Videocitofono",
+          "description": "Solo con più videocitofoni."
+        }
+      }
+    },
+    "snapshot": {
+      "name": "Scatta una foto",
+      "description": "Salva una foto dalla telecamera del videocitofono. Durante uno squillo (o fino a 10 minuti dopo) viene tenuta con quello squillo nello storico. Genera l'evento dahua_vto_talk_snapshot.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Videocitofono",
+          "description": "Solo con più videocitofoni."
+        },
+        "by": {
+          "name": "Chi l'ha scattata",
+          "description": "Etichetta facoltativa, ad es. tablet."
+        }
+      }
+    }
+  },
+  "selector": {
+    "reply": {
+      "options": {
+        "courier": "Fai entrare il corriere",
+        "leave": "Lascia davanti alla porta",
+        "coming": "Arrivo subito",
+        "open": "Apri cancello"
+      }
+    }
+  }
+}
